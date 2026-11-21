@@ -1,0 +1,9 @@
+node_modules
+dist
+build
+target
+.turbo
+.env
+*.local
+apps/desktop/src-tauri/target
+coverage

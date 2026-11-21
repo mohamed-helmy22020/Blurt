@@ -1,0 +1,20 @@
+import type { AuthState, ExportFormat, ListResult, Thought, User } from "./types.js";
+
+export interface BlurtStore {
+  getAuthState(): AuthState;
+  onAuthStateChange(listener: (state: AuthState) => void): () => void;
+
+  register(email: string, password: string): Promise<User>;
+  login(email: string, password: string): Promise<User>;
+  logout(): Promise<void>;
+
+  listThoughts(options?: { cursor?: string; limit?: number }): Promise<ListResult>;
+  saveThought(text: string, idempotencyKey: string): Promise<Thought>;
+  deleteThought(id: string): Promise<void>;
+  searchThoughts(query: string): Promise<Thought[]>;
+
+  sync(): Promise<void>;
+
+  exportAll(format: ExportFormat): Promise<string>;
+  deleteAccount(password: string): Promise<void>;
+}

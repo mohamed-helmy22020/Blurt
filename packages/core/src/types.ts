@@ -1,0 +1,20 @@
+export type Thought = {
+  id: string;
+  text: string;
+  createdAt: string;
+  receivedAt?: string;
+};
+
+export type User = {
+  id: string;
+  email: string;
+};
+
+export type AuthState = "signed-out" | "signed-in" | "offline";
+
+export type ExportFormat = "json" | "markdown" | "text";
+
+export type ListResult = {
+  items: Thought[];
+  nextCursor?: string;
+};

@@ -1,0 +1,9 @@
+.wrap {
+  max-width: 680px;
+  margin-top: 24px;
+  color: #6e6e76;
+}
+.text {
+  font-family: "Schibsted Grotesk", sans-serif;
+  font-size: 14px;
+}
