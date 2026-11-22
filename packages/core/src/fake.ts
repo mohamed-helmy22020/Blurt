@@ -62,6 +62,9 @@ export class InMemoryBlurtStore implements BlurtStore {
   }
 
   async saveThought(text: string, idempotencyKey: string): Promise<Thought> {
+    if (!text || text.length === 0 || text.length > 10000) {
+      throw new Error("invalid thought text");
+    }
     const existing = this.thoughts.find((t) => t.id === idempotencyKey);
     if (existing) return existing;
     const thought: Thought = {

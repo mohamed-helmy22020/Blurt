@@ -15,12 +15,14 @@ describe("ui smoke", () => {
     expect(html).toContain("Nothing yet. Type a thought above.");
   });
 
-  it("Stream renders supplied thought text", () => {
+  it("Stream renders supplied thought text with absolute time affordance", () => {
+    const iso = new Date().toISOString();
     const html = renderToStaticMarkup(
       React.createElement(Stream, {
-        thoughts: [{ id: "1", text: "hello thought", createdAt: new Date().toISOString() }],
+        thoughts: [{ id: "1", text: "hello thought", createdAt: iso }],
       }),
     );
     expect(html).toContain("hello thought");
+    expect(html).toContain("aria-label");
   });
 });

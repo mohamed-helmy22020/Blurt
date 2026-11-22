@@ -1,11 +1,100 @@
+import { describe, it, expect, beforeEach } from "vitest";
 import type { BlurtStore } from "./store.js";
-import type { Thought } from "./types.js";
 
 export type StoreFactory = () => BlurtStore | Promise<BlurtStore>;
 
-export function runContractTests(makeStore: StoreFactory): void {
-  // Scaffold only: concrete assertions live in tests/contract.test.ts and adapter test files.
-  // Adapters (native, web) will call runContractTests with their own factory.
-  void makeStore;
-  void (0 as unknown as Thought);
+export type ContractOptions = { persistent?: boolean };
+
+export function contractTests(
+  makeStore: StoreFactory,
+  label = "BlurtStore contract",
+  options?: ContractOptions,
+): void {
+  describe(label, () => {
+    let store: BlurtStore;
+
+    beforeEach(async () => {
+      store = await makeStore();
+    });
+
+    it("starts signed out", () => {
+      expect(store.getAuthState()).toBe("signed-out");
+    });
+
+    it("registers and signs in", async () => {
+      const user = await store.register("a@b.com", "password123456");
+      expect(user.email).toBe("a@b.com");
+      expect(store.getAuthState()).toBe("signed-in");
+    });
+
+    it("saves and lists thoughts newest first", async () => {
+      await store.register("a@b.com", "password123456");
+      const first = await store.saveThought("first", "u1");
+      await new Promise((r) => setTimeout(r, 2));
+      const second = await store.saveThought("second", "u2");
+      const { items } = await store.listThoughts();
+      expect(items.map((t) => t.id)).toEqual([second.id, first.id]);
+    });
+
+    it("is idempotent on idempotency key", async () => {
+      await store.register("a@b.com", "password123456");
+      const a = await store.saveThought("x", "u1");
+      const b = await store.saveThought("x", "u1");
+      expect(a.id).toBe(b.id);
+      const { items } = await store.listThoughts();
+      expect(items).toHaveLength(1);
+    });
+
+    it("deletes a thought", async () => {
+      await store.register("a@b.com", "password123456");
+      const thought = await store.saveThought("x", "u1");
+      await store.deleteThought(thought.id);
+      const { items } = await store.listThoughts();
+      expect(items).toHaveLength(0);
+    });
+
+    it("searches case-insensitively", async () => {
+      await store.register("a@b.com", "password123456");
+      await store.saveThought("Hello World", "u1");
+      const res = await store.searchThoughts("hello");
+      expect(res).toHaveLength(1);
+    });
+
+    it("rejects invalid saves", async () => {
+      await store.register("a@b.com", "password123456");
+      await expect(store.saveThought("", "bad1")).rejects.toThrow();
+      await expect(store.saveThought("x".repeat(10001), "bad2")).rejects.toThrow();
+    });
+
+    it("deletes a thought and it stays deleted", async () => {
+      await store.register("a@b.com", "password123456");
+      const thought = await store.saveThought("x", "u1");
+      await store.deleteThought(thought.id);
+      const { items } = await store.listThoughts();
+      expect(items).toHaveLength(0);
+    });
+
+    if (options?.persistent) {
+      it("persists across re-instantiation", async () => {
+        await store.register("a@b.com", "password123456");
+        await store.saveThought("persisted thought", "persist-key");
+        const second = await makeStore();
+        const { items } = await second.listThoughts();
+        expect(items.some((t) => t.text === "persisted thought")).toBe(true);
+      });
+    }
+
+    it("exports json", async () => {
+      await store.register("a@b.com", "password123456");
+      await store.saveThought("x", "u1");
+      const out = await store.exportAll("json");
+      expect(out).toContain("x");
+    });
+
+    it("deletes account with reauth", async () => {
+      await store.register("a@b.com", "password123456");
+      await store.deleteAccount("password123456");
+      expect(store.getAuthState()).toBe("signed-out");
+    });
+  });
 }

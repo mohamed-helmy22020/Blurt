@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@blurt/core": "workspace:*",
+    "@blurt/native": "workspace:*",
     "@blurt/ui": "workspace:*",
     "@tauri-apps/api": "^2.1.1",
     "react": "^18.3.1",

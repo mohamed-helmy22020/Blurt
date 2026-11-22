@@ -3,6 +3,7 @@ export type Thought = {
   text: string;
   createdAt: string;
   receivedAt?: string;
+  idempotencyKey?: string;
 };
 
 export type User = {
