@@ -1,5 +1,12 @@
 import { z } from "zod";
-import "dotenv/config";
+import dotenv from "dotenv";
+import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const __dirname = fileURLToPath(new URL(".", import.meta.url));
+// Load repo-root .env first (works regardless of process cwd), then cwd .env.
+dotenv.config({ path: resolve(__dirname, "../../../.env") });
+dotenv.config();
 
 const schema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
@@ -9,7 +16,10 @@ const schema = z.object({
   JWT_REFRESH_SECRET: z.string().default("dev-refresh-secret"),
   SMTP_HOST: z.string().default(""),
   SMTP_PORT: z.coerce.number().default(587),
-  SMTP_SECURE: z.coerce.boolean().default(false),
+  SMTP_SECURE: z
+    .string()
+    .default("false")
+    .transform((v) => ["true", "1", "yes"].includes(v.toLowerCase())),
   SMTP_USER: z.string().default(""),
   SMTP_PASS: z.string().default(""),
   MAIL_FROM: z.string().default(""),

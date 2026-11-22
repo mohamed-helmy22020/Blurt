@@ -3,7 +3,7 @@ import helmet from "helmet";
 import cors from "cors";
 import { pinoHttp } from "pino-http";
 import { randomUUID } from "node:crypto";
-import { allowedOrigins } from "./config/env.js";
+import { allowedOrigins, env } from "./config/env.js";
 import { logger } from "./observability/logger.js";
 import { initSentry, Sentry } from "./observability/sentry.js";
 import { createAuthRouter } from "./auth/routes.js";
@@ -38,14 +38,14 @@ export function createApp(repos?: {
   const resets = repos?.resets;
   const app = express();
 
-  app.set("trust proxy", true);
+  app.set("trust proxy", env.NODE_ENV === "production" ? 1 : "loopback");
 
   app.use(helmet());
   app.use(
     cors({
       origin: (origin, cb) => {
         if (!origin || allowedOrigins.includes(origin)) cb(null, true);
-        else cb(new Error("Not allowed by CORS"));
+        else cb(null, false);
       },
       credentials: true,
     }),
