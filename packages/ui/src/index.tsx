@@ -1,4 +1,13 @@
 import "./theme.css";
+export { ThemeToggle } from "./ThemeToggle.js";
+export type { ThemeToggleProps } from "./ThemeToggle.js";
+export {
+  THEME_PREFERENCES,
+  getThemePreference,
+  setThemePreference,
+  useThemePreference,
+} from "./theme-controller.js";
+export type { ThemePreference } from "./theme-controller.js";
 export { CaptureBox } from "./CaptureBox.js";
 export { Stream } from "./Stream.js";
 export { EmptyState } from "./EmptyState.js";

@@ -88,8 +88,8 @@ label.row {
 }
 
 .wrap button:hover {
-  background: rgba(27, 28, 31, 0.03);
-  border-color: #c9c5bc;
+  background: var(--blurt-hover-wash);
+  border-color: var(--blurt-rule-strong);
 }
 
 .smallButton {
@@ -121,19 +121,19 @@ label.row {
 
 .delete input:focus {
   outline: none;
-  border-color: rgba(179, 38, 30, 0.4);
-  box-shadow: 0 0 0 4px rgba(179, 38, 30, 0.08);
+  border-color: var(--blurt-error-ring);
+  box-shadow: 0 0 0 4px var(--blurt-error-wash);
 }
 
 .danger {
   color: var(--blurt-error) !important;
-  border-color: rgba(179, 38, 30, 0.3) !important;
+  border-color: var(--blurt-error-border) !important;
   margin-top: 12px;
 }
 
 .danger:hover {
   background: var(--blurt-error-soft) !important;
-  border-color: rgba(179, 38, 30, 0.4) !important;
+  border-color: var(--blurt-error-ring) !important;
 }
 
 .error {
@@ -150,7 +150,7 @@ label.row {
 .link {
   color: var(--blurt-muted);
   text-decoration: underline;
-  text-decoration-color: #c9c5bc;
+  text-decoration-color: var(--blurt-rule-strong);
   text-underline-offset: 3px;
 }
 

@@ -66,17 +66,17 @@
 }
 
 .input::placeholder {
-  color: #8a8d94;
+  color: var(--blurt-placeholder);
 }
 
 .input:hover {
-  border-color: #c9c5bc;
+  border-color: var(--blurt-rule-strong);
 }
 
 .input:focus {
   outline: none;
-  border-color: rgba(31, 79, 214, 0.45);
-  box-shadow: 0 0 0 4px rgba(31, 79, 214, 0.1);
+  border-color: var(--blurt-accent-ring);
+  box-shadow: 0 0 0 4px var(--blurt-accent-glow);
 }
 
 .authActions {
@@ -106,14 +106,14 @@
 
 .primaryButton {
   background: var(--blurt-ink);
-  color: #fbfaf7;
+  color: var(--blurt-on-ink);
   border: 1px solid var(--blurt-ink);
   flex: 1;
 }
 
 .primaryButton:hover {
-  background: #2a2c31;
-  border-color: #2a2c31;
+  background: var(--blurt-ink-hover);
+  border-color: var(--blurt-ink-hover);
 }
 
 .secondaryButton {
@@ -124,8 +124,8 @@
 }
 
 .secondaryButton:hover {
-  background: rgba(27, 28, 31, 0.03);
-  border-color: #c9c5bc;
+  background: var(--blurt-hover-wash);
+  border-color: var(--blurt-rule-strong);
 }
 
 .ghostButton {
@@ -135,7 +135,7 @@
   padding: 8px 0;
   align-self: flex-start;
   text-decoration: underline;
-  text-decoration-color: #c9c5bc;
+  text-decoration-color: var(--blurt-rule-strong);
   text-underline-offset: 3px;
 }
 
@@ -193,7 +193,7 @@
 
 .iconButton:hover {
   color: var(--blurt-ink);
-  background: rgba(27, 28, 31, 0.03);
+  background: var(--blurt-hover-wash);
   border-color: var(--blurt-rule-soft);
 }
 
@@ -211,8 +211,8 @@
 
 .searchInput:focus {
   outline: none;
-  border-color: rgba(31, 79, 214, 0.45);
-  box-shadow: 0 0 0 4px rgba(31, 79, 214, 0.1);
+  border-color: var(--blurt-accent-ring);
+  box-shadow: 0 0 0 4px var(--blurt-accent-glow);
 }
 
 .status {
@@ -241,8 +241,8 @@
 }
 
 .undoButton:hover {
-  border-color: #c9c5bc;
-  background: #fff;
+  border-color: var(--blurt-rule-strong);
+  background: var(--blurt-undo-hover);
 }
 
 @media (max-width: 640px) {
@@ -257,7 +257,12 @@
   }
 
   .header {
+    flex-wrap: wrap;
     margin-bottom: 28px;
+  }
+
+  .headerActions {
+    flex-wrap: wrap;
   }
 
   .authActions {

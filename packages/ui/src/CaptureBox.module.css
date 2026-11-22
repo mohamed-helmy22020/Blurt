@@ -23,17 +23,17 @@
 }
 
 .box::placeholder {
-  color: #84878f;
+  color: var(--blurt-placeholder);
 }
 
 .box:hover:not(:disabled) {
-  border-color: #c9c5bc;
+  border-color: var(--blurt-rule-strong);
 }
 
 .box:focus {
   outline: none;
-  border-color: rgba(31, 79, 214, 0.45);
-  box-shadow: 0 0 0 4px rgba(31, 79, 214, 0.12), var(--blurt-shadow);
+  border-color: var(--blurt-accent-ring);
+  box-shadow: 0 0 0 4px var(--blurt-accent-glow), var(--blurt-shadow);
 }
 
 .box:disabled {
@@ -45,7 +45,7 @@
   font-size: 0.9375rem;
   font-weight: 500;
   background: var(--blurt-ink);
-  color: #fbfaf7;
+  color: var(--blurt-on-ink);
   border: 1px solid var(--blurt-ink);
   border-radius: 12px;
   padding: 12px 20px;
@@ -55,8 +55,8 @@
 }
 
 .save:hover:not(:disabled) {
-  background: #2a2c31;
-  border-color: #2a2c31;
+  background: var(--blurt-ink-hover);
+  border-color: var(--blurt-ink-hover);
 }
 
 .save:active:not(:disabled) {
@@ -74,10 +74,10 @@
 
 @keyframes blurtSavePulse {
   0% {
-    box-shadow: 0 0 0 0 rgba(31, 79, 214, 0.28);
+    box-shadow: 0 0 0 0 var(--blurt-accent-pulse);
   }
   100% {
-    box-shadow: 0 0 0 20px rgba(31, 79, 214, 0);
+    box-shadow: 0 0 0 20px transparent;
   }
 }
 

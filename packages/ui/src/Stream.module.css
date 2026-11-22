@@ -29,7 +29,7 @@
 }
 
 .copyTarget:hover .text {
-  color: #111215;
+  color: var(--blurt-ink-strong);
 }
 
 .day {
@@ -77,8 +77,8 @@
   margin-top: 8px;
   font-family: var(--blurt-font-ui);
   font-size: 0.75rem;
-  color: #7a6a3a;
-  background: #f6f0df;
+  color: var(--blurt-note-ink);
+  background: var(--blurt-note-bg);
   padding: 2px 8px;
   border-radius: 999px;
 }

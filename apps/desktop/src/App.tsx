@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { LocalBlurtStore, LocalStorageBackend, HttpAuthClient, TauriKeychain } from "@blurt/native";
 import type { Thought } from "@blurt/core";
-import { CaptureBox, EmptyState, PasswordResetConfirmScreen, PasswordResetRequestScreen, SettingsScreen, Stream } from "@blurt/ui";
+import { CaptureBox, EmptyState, PasswordResetConfirmScreen, PasswordResetRequestScreen, SettingsScreen, Stream, ThemeToggle } from "@blurt/ui";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { invoke } from "@tauri-apps/api/core";
 import { listen, emit } from "@tauri-apps/api/event";
@@ -370,6 +370,7 @@ export function App() {
       <header className={styles.header}>
         <h1 className={styles.wordmark}>Blurt</h1>
         <div className={styles.headerActions}>
+          <ThemeToggle />
           <button type="button" className={styles.iconButton} onClick={() => setSettingsOpen(true)}>
             Settings
           </button>

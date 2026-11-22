@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import styles from "./SettingsScreen.module.css";
+import { ThemeToggle } from "./ThemeToggle.js";
 
 export type SessionView = {
   id: string;
@@ -114,6 +115,8 @@ export function SettingsScreen({
         />
         Autostart
       </label>
+      <h2>Appearance</h2>
+      <ThemeToggle />
       <h2>Sessions</h2>
       <ul className={styles.list}>
         {sessions.map((s) => (
