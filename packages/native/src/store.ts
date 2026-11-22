@@ -1,10 +1,11 @@
 import type { AuthState, BlurtStore, ExportFormat, ListResult, Thought, User } from "@blurt/core";
-import { InMemoryKeychain, InMemoryStorageBackend, type Keychain, type StorageBackend } from "./storage.js";
+import { InMemoryKeychain, InMemoryStorageBackend, type Keychain, type OutboxItem, type StorageBackend } from "./storage.js";
 import type { AuthClient } from "./auth.js";
 
 export class LocalBlurtStore implements BlurtStore {
   private backend: StorageBackend;
   private thoughts: Thought[] = [];
+  private outbox: OutboxItem[] = [];
   private authState: AuthState = "signed-out";
   private users = new Map<string, { id: string; email: string; password: string }>();
   private currentUser: User | null = null;
@@ -24,6 +25,12 @@ export class LocalBlurtStore implements BlurtStore {
     this.baseUrl = options?.baseUrl;
     this.migrate();
     this.thoughts = this.backend.loadThoughts();
+    this.outbox = this.backend.loadOutbox();
+    if (typeof window !== "undefined") {
+      window.addEventListener("online", () => {
+        void this.flushOutbox();
+      });
+    }
   }
 
   async init(): Promise<void> {
@@ -137,20 +144,33 @@ export class LocalBlurtStore implements BlurtStore {
       text,
       createdAt: new Date().toISOString(),
       idempotencyKey,
+      savedLocally: true,
     };
-    if (this.accessToken && this.baseUrl) {
-      const res = await fetch(`${this.baseUrl}/api/v1/thoughts`, {
-        method: "POST",
-        headers: {
-          "content-type": "application/json",
-          authorization: `Bearer ${this.accessToken}`,
-        },
-        body: JSON.stringify({ id: thought.id, text: thought.text, createdAt: thought.createdAt }),
-      });
-      if (!res.ok) throw new Error("failed to save thought");
+    const online = typeof navigator === "undefined" || navigator.onLine !== false;
+    if (this.accessToken && this.baseUrl && online) {
+      try {
+        const res = await fetch(`${this.baseUrl}/api/v1/thoughts`, {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            authorization: `Bearer ${this.accessToken}`,
+          },
+          body: JSON.stringify({ id: thought.id, text: thought.text, createdAt: thought.createdAt }),
+        });
+        if (res.ok) {
+          thought.savedLocally = false;
+        } else {
+          this.enqueue(thought);
+        }
+      } catch {
+        this.enqueue(thought);
+      }
+    } else {
+      this.enqueue(thought);
     }
     this.thoughts.unshift(thought);
     this.backend.saveThought(thought);
+    this.backend.saveOutbox(this.outbox);
     return thought;
   }
 
@@ -172,6 +192,50 @@ export class LocalBlurtStore implements BlurtStore {
 
   async sync(): Promise<void> {
     // no-op: local store is the source of truth for native clients
+  }
+
+  getPendingCount(): number {
+    return this.outbox.length;
+  }
+
+  private enqueue(thought: Thought): void {
+    if (!this.outbox.find((o) => o.id === thought.id)) {
+      this.outbox.push({ id: thought.id, thought });
+    }
+  }
+
+  async flushOutbox(): Promise<void> {
+    if (!this.accessToken || !this.baseUrl) return;
+    const remaining: OutboxItem[] = [];
+    for (const item of this.outbox) {
+      try {
+        const res = await fetch(`${this.baseUrl}/api/v1/thoughts`, {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            authorization: `Bearer ${this.accessToken}`,
+          },
+          body: JSON.stringify({
+            id: item.thought.id,
+            text: item.thought.text,
+            createdAt: item.thought.createdAt,
+          }),
+        });
+        if (res.ok) {
+          const local = this.thoughts.find((t) => t.id === item.thought.id);
+          if (local) {
+            local.savedLocally = false;
+            this.backend.saveThought(local);
+          }
+        } else {
+          remaining.push(item);
+        }
+      } catch {
+        remaining.push(item);
+      }
+    }
+    this.outbox = remaining;
+    this.backend.saveOutbox(this.outbox);
   }
 
   async downloadSnapshot(onProgress?: (done: number) => void): Promise<void> {

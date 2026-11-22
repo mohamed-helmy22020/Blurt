@@ -15,6 +15,8 @@ export interface BlurtStore {
 
   sync(): Promise<void>;
 
+  getPendingCount(): number;
+
   downloadSnapshot?(onProgress?: (done: number) => void): Promise<void>;
 
   exportAll(format: ExportFormat): Promise<string>;

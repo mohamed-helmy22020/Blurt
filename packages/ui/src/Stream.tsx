@@ -54,6 +54,7 @@ export function Stream({ thoughts, onCopy, onDelete }: StreamProps) {
           {relativeTime(t.createdAt)}
         </time>
         <p className={styles.text}>{t.text}</p>
+        {t.savedLocally ? <span className={styles.savedLocally}>saved locally</span> : null}
         {onDelete ? (
           <button
             type="button"

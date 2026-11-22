@@ -1,9 +1,16 @@
+export interface OutboxItem {
+  id: string;
+  thought: import("@blurt/core").Thought;
+}
+
 export interface StorageBackend {
   getSchemaVersion(): number;
   setSchemaVersion(version: number): void;
   loadThoughts(): import("@blurt/core").Thought[];
   saveThought(thought: import("@blurt/core").Thought): void;
   deleteThought(id: string): void;
+  loadOutbox(): OutboxItem[];
+  saveOutbox(items: OutboxItem[]): void;
 }
 
 export interface Keychain {
@@ -27,6 +34,7 @@ export class InMemoryKeychain implements Keychain {
 export class InMemoryStorageBackend implements StorageBackend {
   private version = 0;
   private thoughts: import("@blurt/core").Thought[] = [];
+  private outbox: OutboxItem[] = [];
 
   getSchemaVersion(): number {
     return this.version;
@@ -45,15 +53,24 @@ export class InMemoryStorageBackend implements StorageBackend {
   deleteThought(id: string): void {
     this.thoughts = this.thoughts.filter((t) => t.id !== id);
   }
+  loadOutbox(): OutboxItem[] {
+    return [...this.outbox];
+  }
+  saveOutbox(items: OutboxItem[]): void {
+    this.outbox = [...items];
+  }
 }
 
 export class LocalStorageBackend implements StorageBackend {
   private readonly storageKey: string;
+  private readonly outboxKey: string;
   private version = 0;
   private thoughts: import("@blurt/core").Thought[] = [];
+  private outbox: OutboxItem[] = [];
 
   constructor(storageKey = "blurt.thoughts") {
     this.storageKey = storageKey;
+    this.outboxKey = `${storageKey}.outbox`;
     if (typeof localStorage !== "undefined") {
       try {
         const raw = localStorage.getItem(this.storageKey);
@@ -64,6 +81,10 @@ export class LocalStorageBackend implements StorageBackend {
           };
           this.version = parsed.version ?? 0;
           this.thoughts = parsed.thoughts ?? [];
+        }
+        const rawOutbox = localStorage.getItem(this.outboxKey);
+        if (rawOutbox) {
+          this.outbox = JSON.parse(rawOutbox) as OutboxItem[];
         }
       } catch {
         // ignore
@@ -82,6 +103,7 @@ export class LocalStorageBackend implements StorageBackend {
         this.storageKey,
         JSON.stringify({ version: this.version, thoughts: this.thoughts }),
       );
+      localStorage.setItem(this.outboxKey, JSON.stringify(this.outbox));
     } catch {
       // ignore
     }
@@ -105,6 +127,13 @@ export class LocalStorageBackend implements StorageBackend {
   }
   deleteThought(id: string): void {
     this.thoughts = this.thoughts.filter((t) => t.id !== id);
+    this.persist();
+  }
+  loadOutbox(): OutboxItem[] {
+    return [...this.outbox];
+  }
+  saveOutbox(items: OutboxItem[]): void {
+    this.outbox = [...items];
     this.persist();
   }
 }

@@ -4,6 +4,7 @@ export type Thought = {
   createdAt: string;
   receivedAt?: string;
   idempotencyKey?: string;
+  savedLocally?: boolean;
 };
 
 export type User = {

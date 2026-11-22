@@ -89,6 +89,10 @@ export class InMemoryBlurtStore implements BlurtStore {
     // no-op for in-memory fake
   }
 
+  getPendingCount(): number {
+    return 0;
+  }
+
   async exportAll(format: ExportFormat): Promise<string> {
     if (format === "json") return JSON.stringify(this.thoughts, null, 2);
     if (format === "markdown") return this.thoughts.map((t) => t.text).join("\n\n");

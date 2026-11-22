@@ -102,6 +102,17 @@ describe("thoughts", () => {
     }
   });
 
+  it("replayed create does not duplicate", async () => {
+    const app = createApp();
+    const token = await register(app);
+    const body = { id: "replay-1", text: "hello", createdAt: new Date().toISOString() };
+    const first = await request(app).post("/api/v1/thoughts").set("Authorization", `Bearer ${token}`).send(body);
+    const replay = await request(app).post("/api/v1/thoughts").set("Authorization", `Bearer ${token}`).send(body);
+    expect(replay.body.id).toBe(first.body.id);
+    const list = await request(app).get("/api/v1/thoughts").set("Authorization", `Bearer ${token}`);
+    expect(list.body.items).toHaveLength(1);
+  });
+
   it("deletes a thought", async () => {
     const app = createApp();
     const token = await register(app);

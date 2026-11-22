@@ -57,15 +57,23 @@ export class EncryptedSqliteBackend implements StorageBackend {
 
   private migrate(): void {
     const row = this.db.prepare("PRAGMA user_version").get() as { user_version: number };
-    const current = row.user_version;
+    let current = row.user_version;
     if (current === 0) {
       this.db.exec(
         "CREATE TABLE IF NOT EXISTS thoughts (id TEXT PRIMARY KEY, created_at TEXT NOT NULL, payload TEXT NOT NULL)",
       );
       this.db.exec("PRAGMA user_version = 1");
-      this.version = 1;
-    } else if (current === 1) {
-      this.version = 1;
+      current = 1;
+    }
+    if (current === 1) {
+      this.db.exec(
+        "CREATE TABLE IF NOT EXISTS outbox (id TEXT PRIMARY KEY, payload TEXT NOT NULL)",
+      );
+      this.db.exec("PRAGMA user_version = 2");
+      current = 2;
+    }
+    if (current === 2) {
+      this.version = 2;
     } else {
       throw new Error(`Unsupported schema version: ${current}`);
     }
@@ -123,6 +131,19 @@ export class EncryptedSqliteBackend implements StorageBackend {
 
   deleteThought(id: string): void {
     this.db.prepare("DELETE FROM thoughts WHERE id = ?").run(id);
+  }
+
+  loadOutbox(): import("./storage.js").OutboxItem[] {
+    const rows = this.db.prepare("SELECT payload FROM outbox").all() as Array<{ payload: string }>;
+    return rows.map((r) => JSON.parse(r.payload) as import("./storage.js").OutboxItem);
+  }
+
+  saveOutbox(items: import("./storage.js").OutboxItem[]): void {
+    this.db.exec("DELETE FROM outbox");
+    const stmt = this.db.prepare("INSERT INTO outbox (id, payload) VALUES (?, ?)");
+    for (const item of items) {
+      stmt.run(item.id, JSON.stringify(item));
+    }
   }
 
   close(): void {

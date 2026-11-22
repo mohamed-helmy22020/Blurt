@@ -28,6 +28,12 @@
   padding: 0;
   margin-top: 4px;
 }
+.savedLocally {
+  font-family: "Schibsted Grotesk", sans-serif;
+  font-size: 11px;
+  color: #6e6e76;
+  font-style: italic;
+}
 .time {
   font-family: "Schibsted Grotesk", sans-serif;
   font-size: 12px;
