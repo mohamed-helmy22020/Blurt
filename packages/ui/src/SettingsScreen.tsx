@@ -37,12 +37,17 @@ function keyToAccelerator(e: React.KeyboardEvent): string | null {
   if (e.shiftKey) parts.push("Shift");
   if (e.metaKey) parts.push(navigator.platform.toLowerCase().includes("mac") ? "Command" : "Super");
   if (parts.length === 0) return null;
-  let main = key;
+  let main: string;
   if (key === " ") main = "Space";
   else if (key.length === 1) main = key.toUpperCase();
-  else if (/^F\d+$/.test(key)) main = key;
-  else if (["Escape", "Enter", "Tab", "Backspace", "Delete", "Insert", "Home", "End", "PageUp", "PageDown", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(key)) main = key;
-  else return null;
+  else if (
+    /^F\d+$/.test(key) ||
+    ["Escape", "Enter", "Tab", "Backspace", "Delete", "Insert", "Home", "End", "PageUp", "PageDown", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(key)
+  ) {
+    main = key;
+  } else {
+    return null;
+  }
   parts.push(main);
   return parts.join("+");
 }
