@@ -10,6 +10,9 @@
     "frontendDist": "../dist"
   },
   "app": {
-    "windows": [{ "title": "Blurt", "width": 680, "height": 600 }]
+    "windows": [
+      { "title": "Blurt", "width": 680, "height": 600, "label": "main" },
+      { "title": "Blurt Capture", "width": 520, "height": 170, "label": "capture", "decorations": false, "alwaysOnTop": true, "visible": false, "resizable": false }
+    ]
   }
 }

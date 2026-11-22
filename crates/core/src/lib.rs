@@ -11,6 +11,17 @@ pub trait Platform {
     fn name(&self) -> &'static str;
     fn get_secret(&self, service: &str, account: &str) -> Option<String>;
     fn set_secret(&self, service: &str, account: &str, value: &str) -> Result<(), String>;
+
+    // Quick-capture OS integration seams (default no-ops for fakes/tests).
+    fn register_global_hotkey(&self, _shortcut: &str) -> Result<(), String> {
+        Ok(())
+    }
+    fn restore_previous_focus(&self) -> Result<(), String> {
+        Ok(())
+    }
+    fn set_autostart(&self, _enabled: bool) -> Result<(), String> {
+        Ok(())
+    }
 }
 
 pub struct FakePlatform {
@@ -130,5 +141,13 @@ mod tests {
             p.get_secret("blurt", "db-key"),
             Some("secret-value".to_string())
         );
+    }
+
+    #[test]
+    fn fake_platform_quick_capture_seams_are_noop_ok() {
+        let p = FakePlatform::new();
+        assert!(p.register_global_hotkey("Super+Shift+Space").is_ok());
+        assert!(p.restore_previous_focus().is_ok());
+        assert!(p.set_autostart(true).is_ok());
     }
 }

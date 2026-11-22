@@ -2,6 +2,8 @@ import React, { useEffect, useState } from "react";
 import { LocalBlurtStore, LocalStorageBackend, HttpAuthClient, TauriKeychain } from "@blurt/native";
 import type { Thought } from "@blurt/core";
 import { CaptureBox, EmptyState, Stream } from "@blurt/ui";
+import { getCurrentWindow } from "@tauri-apps/api/window";
+import { invoke } from "@tauri-apps/api/core";
 
 const store = new LocalBlurtStore(new LocalStorageBackend("blurt.thoughts"), {
   authClient: new HttpAuthClient("http://localhost:3000"),
@@ -10,6 +12,13 @@ const store = new LocalBlurtStore(new LocalStorageBackend("blurt.thoughts"), {
 });
 
 export function App() {
+  const [isCapture] = useState(() => {
+    try {
+      return getCurrentWindow().label === "capture";
+    } catch {
+      return false;
+    }
+  });
   const [thoughts, setThoughts] = useState<Thought[]>([]);
   const [authState, setAuthState] = useState(store.getAuthState());
   const [email, setEmail] = useState("");
@@ -42,6 +51,10 @@ export function App() {
         setSearchOpen(true);
       }
       if (e.key === "Escape") {
+        if (isCapture) {
+          void invoke("hide_capture_window").catch(() => {});
+          return;
+        }
         setSearchOpen(false);
         setSearchQuery("");
         setDebouncedQuery("");
@@ -50,7 +63,7 @@ export function App() {
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
-  }, []);
+  }, [isCapture]);
 
   useEffect(() => {
     void store.init().then(async () => {
@@ -94,6 +107,13 @@ export function App() {
   const handleSave = async (text: string) => {
     await store.saveThought(text, crypto.randomUUID());
     await refresh();
+    if (isCapture) {
+      try {
+        await invoke("hide_capture_window");
+      } catch {
+        // ignore
+      }
+    }
   };
 
   const handleDelete = (id: string) => {
@@ -130,6 +150,14 @@ export function App() {
       // ignore
     }
   };
+
+  if (isCapture) {
+    return (
+      <main style={{ padding: 16, fontFamily: "Schibsted Grotesk, sans-serif", width: 520 }}>
+        <CaptureBox onSave={handleSave} />
+      </main>
+    );
+  }
 
   if (authState !== "signed-in") {
     return (
