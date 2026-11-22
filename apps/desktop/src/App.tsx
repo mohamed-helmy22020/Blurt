@@ -4,9 +4,10 @@ import type { Thought } from "@blurt/core";
 import { CaptureBox, EmptyState, PasswordResetConfirmScreen, PasswordResetRequestScreen, SettingsScreen, Stream } from "@blurt/ui";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { invoke } from "@tauri-apps/api/core";
-import { listen } from "@tauri-apps/api/event";
+import { listen, emit } from "@tauri-apps/api/event";
 import { getVersion } from "@tauri-apps/api/app";
 import { save } from "@tauri-apps/plugin-dialog";
+import styles from "./App.module.css";
 
 const store = new LocalBlurtStore(new LocalStorageBackend("blurt.thoughts"), {
   authClient: new HttpAuthClient("http://localhost:3000"),
@@ -40,6 +41,8 @@ export function App() {
   const [sessions, setSessions] = useState<Array<{ id: string; userAgent: string; createdAt: string; expiresAt: string; revokedAt?: string; lastUsedAt: string }>>([]);
   const [autostart, setAutostart] = useState(false);
   const [version, setVersion] = useState("");
+  const [shortcut, setShortcut] = useState("Super+Shift+Space");
+  const [shortcutError, setShortcutError] = useState<string | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -89,9 +92,24 @@ export function App() {
   useEffect(() => {
     void getVersion().then(setVersion).catch(() => {});
     void invoke<boolean>("autostart_enabled").then(setAutostart).catch(() => {});
+    void invoke<string>("get_global_shortcut").then(setShortcut).catch(() => {});
     let unlistenSettings: (() => void) | null = null;
+    let unlistenThoughts: (() => void) | null = null;
+    let unlistenCapture: (() => void) | null = null;
     void listen("open-settings", () => setSettingsOpen(true)).then((fn) => {
       unlistenSettings = fn;
+    });
+    void listen("thoughts-changed", () => {
+      void refresh();
+    }).then((fn) => {
+      unlistenThoughts = fn;
+    });
+    void listen("capture-shown", () => {
+      window.setTimeout(() => {
+        document.querySelector("textarea")?.focus();
+      }, 50);
+    }).then((fn) => {
+      unlistenCapture = fn;
     });
     void store.init().then(async () => {
       setAuthState(store.getAuthState());
@@ -109,10 +127,13 @@ export function App() {
       unsubAuth();
       unsubChanges();
       unlistenSettings?.();
+      unlistenThoughts?.();
+      unlistenCapture?.();
     };
   }, []);
 
   const refresh = async () => {
+    store.reloadFromBackend?.();
     const { items } = await store.listThoughts();
     setThoughts(items);
   };
@@ -122,21 +143,36 @@ export function App() {
     try {
       if (mode === "login") await store.login(email, password);
       else await store.register(email, password);
-      setAuthState(store.getAuthState());
-      setSnapshotProgress(0);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "";
+      setError(
+        mode === "login"
+          ? `Couldn't sign in. ${message || "Check your email and password."}`
+          : `Couldn't create your account. ${message || "Please try again."}`,
+      );
+      return;
+    }
+    setAuthState(store.getAuthState());
+    setSnapshotProgress(0);
+    try {
       await store.downloadSnapshot?.((done) => setSnapshotProgress(done));
       await refresh();
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Unknown error";
+      setError(`Signed in, but couldn't load your thoughts: ${message}`);
+    } finally {
       setSnapshotProgress(null);
-    } catch {
-      setError(
-        mode === "login" ? "Couldn't sign in. Check your email and password." : "Couldn't create your account. Please try again.",
-      );
     }
   };
 
   const handleSave = async (text: string) => {
     await store.saveThought(text, crypto.randomUUID());
     await refresh();
+    try {
+      await emit("thoughts-changed");
+    } catch {
+      // ignore
+    }
     if (isCapture) {
       try {
         await invoke("hide_capture_window");
@@ -200,7 +236,7 @@ export function App() {
 
   if (isCapture) {
     return (
-      <main style={{ padding: 16, fontFamily: "var(--blurt-font-ui)", maxWidth: 520 }}>
+      <main className={styles.captureShell}>
         <CaptureBox onSave={handleSave} />
       </main>
     );
@@ -250,32 +286,45 @@ export function App() {
       );
     }
     return (
-      <main style={{ padding: 24, fontFamily: "var(--blurt-font-ui)", maxWidth: "var(--blurt-column)" }}>
-        <h1>Blurt</h1>
-        <input
-          type="email"
-          placeholder="Email"
-          aria-label="Email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-        />
-        <input
-          type="password"
-          placeholder="Password (min 12 chars)"
-          aria-label="Password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-        />
-        {error ? <p style={{ color: "var(--blurt-error)" }}>{error}</p> : null}
-        <button type="button" onClick={() => void handleAuth("login")}>
-          Log in
-        </button>
-        <button type="button" onClick={() => void handleAuth("register")}>
-          Register
-        </button>
-        <button type="button" onClick={() => setResetMode("request")}>
-          Forgot password
-        </button>
+      <main className={styles.authShell}>
+        <h1 className={styles.wordmark}>Blurt</h1>
+        <p className={styles.authLead}>A quiet place to catch thoughts before they disappear.</p>
+        <div className={styles.authForm}>
+          <label className={styles.field}>
+            <span className={styles.label}>Email</span>
+            <input
+              className={styles.input}
+              type="email"
+              autoComplete="email"
+              placeholder="you@example.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+          </label>
+          <label className={styles.field}>
+            <span className={styles.label}>Password</span>
+            <input
+              className={styles.input}
+              type="password"
+              autoComplete="current-password"
+              placeholder="At least 12 characters"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+          </label>
+          {error ? <p className={styles.error}>{error}</p> : null}
+          <div className={styles.authActions}>
+            <button type="button" className={styles.primaryButton} onClick={() => void handleAuth("login")}>
+              Log in
+            </button>
+            <button type="button" className={styles.secondaryButton} onClick={() => void handleAuth("register")}>
+              Create account
+            </button>
+          </div>
+          <button type="button" className={styles.ghostButton} onClick={() => setResetMode("request")}>
+            Forgot password
+          </button>
+        </div>
       </main>
     );
   }
@@ -290,7 +339,17 @@ export function App() {
           setAutostart(v);
           await invoke("autostart_set", { enabled: v });
         }}
-        shortcut="Super+Shift+Space"
+        shortcut={shortcut}
+        onShortcutChange={async (s) => {
+          setShortcutError(null);
+          try {
+            await invoke("set_global_shortcut", { shortcut: s });
+            setShortcut(s);
+          } catch (e) {
+            setShortcutError(e instanceof Error ? e.message : String(e));
+          }
+        }}
+        shortcutError={shortcutError}
         version={version}
         onRevoke={async (id) => {
           await store.revokeSession?.(id);
@@ -307,29 +366,36 @@ export function App() {
   }
 
   return (
-    <main style={{ padding: 24, fontFamily: "var(--blurt-font-ui)", maxWidth: "var(--blurt-column)" }}>
-      <div style={{ display: "flex", justifyContent: "space-between" }}>
-        <h1>Blurt</h1>
-        <button type="button" onClick={() => void store.logout().then(() => setAuthState("signed-out"))}>
-          Log out
-        </button>
-      </div>
+    <main className={styles.shell}>
+      <header className={styles.header}>
+        <h1 className={styles.wordmark}>Blurt</h1>
+        <div className={styles.headerActions}>
+          <button type="button" className={styles.iconButton} onClick={() => setSettingsOpen(true)}>
+            Settings
+          </button>
+          <button type="button" className={styles.iconButton} onClick={() => void store.logout().then(() => setAuthState("signed-out"))}>
+            Log out
+          </button>
+        </div>
+      </header>
       <CaptureBox onSave={handleSave} />
+      {error ? <p className={styles.inlineError}>{error}</p> : null}
       {searchOpen ? (
         <input
           autoFocus
+          className={styles.searchInput}
           type="search"
           placeholder="Search thoughts"
+          aria-label="Search thoughts"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          style={{ width: "100%", marginTop: 8 }}
         />
       ) : null}
-      {snapshotProgress !== null ? <p>Downloading snapshot… {snapshotProgress} thoughts</p> : null}
+      {snapshotProgress !== null ? <p className={styles.status}>Downloading snapshot… {snapshotProgress} thoughts</p> : null}
       {pendingDeletes.size > 0 ? (
-        <div style={{ marginTop: 8 }}>
+        <div className={styles.undoBar}>
           {Array.from(pendingDeletes.keys()).map((id) => (
-            <button key={id} type="button" onClick={() => handleUndo(id)}>
+            <button key={id} type="button" className={styles.undoButton} onClick={() => handleUndo(id)}>
               Undo delete
             </button>
           ))}

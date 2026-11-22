@@ -16,6 +16,8 @@ export type SettingsScreenProps = {
   autostart: boolean;
   onAutostartChange: (value: boolean) => void;
   shortcut: string;
+  onShortcutChange?: (shortcut: string) => void | Promise<void>;
+  shortcutError?: string | null | undefined;
   version: string;
   onRevoke: (id: string) => void;
   onBack: () => void;
@@ -26,12 +28,33 @@ export type SettingsScreenProps = {
   termsHref?: string;
 };
 
+function keyToAccelerator(e: React.KeyboardEvent): string | null {
+  const key = e.key;
+  if (["Control", "Shift", "Alt", "Meta", "OS"].includes(key)) return null;
+  const parts: string[] = [];
+  if (e.ctrlKey) parts.push("Ctrl");
+  if (e.altKey) parts.push("Alt");
+  if (e.shiftKey) parts.push("Shift");
+  if (e.metaKey) parts.push(navigator.platform.toLowerCase().includes("mac") ? "Command" : "Super");
+  if (parts.length === 0) return null;
+  let main = key;
+  if (key === " ") main = "Space";
+  else if (key.length === 1) main = key.toUpperCase();
+  else if (/^F\d+$/.test(key)) main = key;
+  else if (["Escape", "Enter", "Tab", "Backspace", "Delete", "Insert", "Home", "End", "PageUp", "PageDown", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(key)) main = key;
+  else return null;
+  parts.push(main);
+  return parts.join("+");
+}
+
 export function SettingsScreen({
   accountEmail,
   sessions,
   autostart,
   onAutostartChange,
   shortcut,
+  onShortcutChange,
+  shortcutError,
   version,
   onRevoke,
   onBack,
@@ -42,6 +65,7 @@ export function SettingsScreen({
   termsHref,
 }: SettingsScreenProps) {
   const [deletePassword, setDeletePassword] = useState("");
+  const [recording, setRecording] = useState(false);
   const handleDeleteAccount = () => {
     if (!onDeleteAccount) return;
     void onDeleteAccount(deletePassword);
@@ -50,7 +74,32 @@ export function SettingsScreen({
     <div className={styles.wrap}>
       <h1>Settings</h1>
       <p className={styles.row}>Account: {accountEmail ?? "signed out"}</p>
-      <p className={styles.row}>Shortcut: {shortcut}</p>
+      <div className={styles.row}>
+        <span>Shortcut: {recording ? "Press new shortcut…" : shortcut}</span>
+        {onShortcutChange ? (
+          <button
+            type="button"
+            className={styles.smallButton}
+            onClick={() => setRecording((r) => !r)}
+            onKeyDown={(e) => {
+              if (!recording) return;
+              e.preventDefault();
+              e.stopPropagation();
+              if (e.key === "Escape") {
+                setRecording(false);
+                return;
+              }
+              const next = keyToAccelerator(e);
+              if (!next) return;
+              setRecording(false);
+              void onShortcutChange(next);
+            }}
+          >
+            {recording ? "Cancel" : "Change"}
+          </button>
+        ) : null}
+      </div>
+      {shortcutError ? <p className={styles.error}>{shortcutError}</p> : null}
       <p className={styles.row}>Version: {version}</p>
       <label className={styles.row}>
         <input

@@ -27,6 +27,8 @@ export interface BlurtStore {
 
   subscribeToChanges?(handler: (change: { seq: number; type: string; thoughtId: string; createdAt: string }) => void): () => void;
 
+  reloadFromBackend?(): void;
+
   exportAll(format: ExportFormat): Promise<string>;
   deleteAccount(password: string): Promise<void>;
 }

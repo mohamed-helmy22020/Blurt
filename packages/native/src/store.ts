@@ -41,6 +41,8 @@ export class LocalBlurtStore implements BlurtStore {
     if (!refresh) return;
     try {
       const tokens = await this.authClient.refresh(refresh);
+      // A login/register may have completed while we were refreshing; don't clobber it.
+      if (this.accessToken) return;
       await this.keychain.setSecret("blurt", "refresh-token", tokens.refreshToken);
       this.accessToken = tokens.accessToken;
       this.currentUser = tokens.user;
@@ -48,6 +50,8 @@ export class LocalBlurtStore implements BlurtStore {
       const seq = await this.keychain.getSecret("blurt", "last-seq");
       this.lastSeq = seq ? Number(seq) : 0;
     } catch {
+      // If a login/register won the race, keep its session.
+      if (this.accessToken) return;
       await this.keychain.setSecret("blurt", "refresh-token", "");
       this.setAuthState("signed-out");
     }
@@ -290,6 +294,12 @@ export class LocalBlurtStore implements BlurtStore {
     return () => controller.abort();
   }
 
+  reloadFromBackend(): void {
+    this.backend.reload?.();
+    this.thoughts = this.backend.loadThoughts();
+    this.outbox = this.backend.loadOutbox();
+  }
+
   getPendingCount(): number {
     return this.outbox.length;
   }
@@ -371,7 +381,7 @@ export class LocalBlurtStore implements BlurtStore {
       const res = await fetch(url.toString(), {
         headers: { authorization: `Bearer ${this.accessToken}` },
       });
-      if (!res.ok) throw new Error("snapshot failed");
+      if (!res.ok) throw new Error(`snapshot failed (${res.status})`);
       const data = (await res.json()) as { items: Thought[]; nextCursor?: string; seq?: number };
       collected.push(...data.items);
       done += data.items.length;

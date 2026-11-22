@@ -1,5 +1,4 @@
-/* Blurt design system — "Paper and ink" (issue #14 design QA).
-   Shared tokens, self-hosted fonts, base styles, focus and motion preferences. */
+/* Blurt design system — paper, ink, and a clear column for thought. */
 
 @font-face {
   font-family: "Newsreader";
@@ -34,24 +33,67 @@
 }
 
 :root {
-  --blurt-paper: #fafaf7;
-  --blurt-ink: #1a1a1c;
-  /* --blurt-muted darkened from #6e6e76 to meet WCAG AA (>= 4.5:1) on --blurt-paper */
-  --blurt-muted: #595960;
-  --blurt-rule: #e3e3dd;
-  --blurt-ink-blue: #2145d9; /* darkened from #2b4eff so paper text passes WCAG AA on buttons */
-  --blurt-wash: #e8ecff;
-  --blurt-error: #b00020;
-  --blurt-column: 680px;
+  color-scheme: light;
+  --blurt-paper: #f7f6f2;
+  --blurt-surface: #fffdf9;
+  --blurt-ink: #1b1c1f;
+  --blurt-muted: #5f6168;
+  --blurt-rule: #ddd9d1;
+  --blurt-rule-soft: #ebe8e1;
+  --blurt-ink-blue: #1f4fd6;
+  --blurt-ink-blue-soft: #e7edff;
+  --blurt-wash: #eef2ff;
+  --blurt-error: #b3261e;
+  --blurt-error-soft: #fdeceb;
+  --blurt-column: 720px;
+  --blurt-radius: 14px;
+  --blurt-radius-sm: 10px;
+  --blurt-shadow: 0 1px 2px rgba(27, 28, 31, 0.04), 0 8px 24px rgba(27, 28, 31, 0.04);
   --blurt-font-ui: "Schibsted Grotesk", "Helvetica Neue", Arial, sans-serif;
   --blurt-font-thought: "Newsreader", Georgia, serif;
 }
 
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
 html,
-body {
+body,
+#root {
+  min-height: 100%;
+}
+
+html {
   background: var(--blurt-paper);
+}
+
+body {
+  margin: 0;
+  background:
+    radial-gradient(1200px 500px at 50% -10%, rgba(255, 253, 249, 0.9), transparent 70%),
+    linear-gradient(180deg, #faf9f5 0%, var(--blurt-paper) 100%);
   color: var(--blurt-ink);
   font-family: var(--blurt-font-ui);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+}
+
+button {
+  color: inherit;
+}
+
+::selection {
+  background: var(--blurt-ink-blue-soft);
+  color: var(--blurt-ink);
 }
 
 :focus-visible {

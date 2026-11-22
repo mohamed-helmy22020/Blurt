@@ -1,42 +1,92 @@
 .wrap {
-  display: flex;
-  gap: 8px;
-  align-items: flex-start;
-  max-width: 680px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: end;
+  width: 100%;
 }
+
 .box {
-  flex: 1;
-  min-height: 80px;
+  width: 100%;
+  min-height: 112px;
   font-family: var(--blurt-font-thought);
-  font-size: 18px;
+  font-size: 1.25rem;
+  line-height: 1.6;
   color: var(--blurt-ink);
-  background: var(--blurt-paper);
+  background: var(--blurt-surface);
   border: 1px solid var(--blurt-rule);
-  border-radius: 6px;
-  padding: 12px;
+  border-radius: var(--blurt-radius);
+  padding: 18px 20px;
   resize: vertical;
+  box-shadow: var(--blurt-shadow);
+  transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
 }
+
+.box::placeholder {
+  color: #84878f;
+}
+
+.box:hover:not(:disabled) {
+  border-color: #c9c5bc;
+}
+
+.box:focus {
+  outline: none;
+  border-color: rgba(31, 79, 214, 0.45);
+  box-shadow: 0 0 0 4px rgba(31, 79, 214, 0.12), var(--blurt-shadow);
+}
+
+.box:disabled {
+  opacity: 0.65;
+}
+
 .save {
   font-family: var(--blurt-font-ui);
-  background: var(--blurt-ink-blue);
-  color: var(--blurt-paper);
-  border: none;
-  border-radius: 6px;
-  padding: 10px 16px;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  background: var(--blurt-ink);
+  color: #fbfaf7;
+  border: 1px solid var(--blurt-ink);
+  border-radius: 12px;
+  padding: 12px 20px;
   cursor: pointer;
+  transition: transform 120ms ease, background-color 160ms ease, border-color 160ms ease, opacity 160ms ease;
+  min-height: 48px;
 }
+
+.save:hover:not(:disabled) {
+  background: #2a2c31;
+  border-color: #2a2c31;
+}
+
+.save:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
 .save:disabled {
-  opacity: 0.5;
+  opacity: 0.38;
   cursor: not-allowed;
 }
+
 .save.pulsing {
   animation: blurtSavePulse 600ms ease-out;
 }
+
 @keyframes blurtSavePulse {
   0% {
-    box-shadow: 0 0 0 0 rgba(33, 69, 217, 0.35);
+    box-shadow: 0 0 0 0 rgba(31, 79, 214, 0.28);
   }
   100% {
-    box-shadow: 0 0 0 24px rgba(33, 69, 217, 0);
+    box-shadow: 0 0 0 20px rgba(31, 79, 214, 0);
+  }
+}
+
+@media (max-width: 640px) {
+  .wrap {
+    grid-template-columns: 1fr;
+  }
+
+  .save {
+    width: 100%;
   }
 }

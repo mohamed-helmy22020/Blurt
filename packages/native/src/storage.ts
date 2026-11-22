@@ -15,6 +15,7 @@ export interface StorageBackend {
   saveOutbox(items: OutboxItem[]): void;
   searchThoughts(query: string, limit?: number): import("@blurt/core").Thought[];
   clear(): void;
+  reload?(): void;
 }
 
 export interface Keychain {
@@ -69,6 +70,9 @@ export class InMemoryStorageBackend implements StorageBackend {
   }
   searchThoughts(query: string, limit = 50): import("@blurt/core").Thought[] {
     return searchThoughtsHelper(this.thoughts, query, limit);
+  }
+  reload(): void {
+    // in-memory backend has no external source
   }
 }
 
@@ -154,6 +158,26 @@ export class LocalStorageBackend implements StorageBackend {
     try {
       localStorage.removeItem(this.storageKey);
       localStorage.removeItem(this.outboxKey);
+    } catch {
+      // ignore
+    }
+  }
+  reload(): void {
+    if (typeof localStorage === "undefined") return;
+    try {
+      const raw = localStorage.getItem(this.storageKey);
+      if (raw) {
+        const parsed = JSON.parse(raw) as {
+          version: number;
+          thoughts: import("@blurt/core").Thought[];
+        };
+        this.version = parsed.version ?? this.version;
+        this.thoughts = parsed.thoughts ?? [];
+      } else {
+        this.thoughts = [];
+      }
+      const rawOutbox = localStorage.getItem(this.outboxKey);
+      this.outbox = rawOutbox ? (JSON.parse(rawOutbox) as OutboxItem[]) : [];
     } catch {
       // ignore
     }
