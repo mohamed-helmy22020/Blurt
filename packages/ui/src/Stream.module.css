@@ -6,22 +6,42 @@
 }
 .item {
   padding: 12px 0;
-  border-bottom: 1px solid #e3e3dd;
+  border-bottom: 1px solid var(--blurt-rule);
+}
+.copyTarget {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
   cursor: pointer;
 }
+.copyTarget:focus-visible {
+  outline: 2px solid var(--blurt-ink-blue);
+  outline-offset: 2px;
+}
 .day {
-  font-family: "Schibsted Grotesk", sans-serif;
+  font-family: var(--blurt-font-ui);
   font-size: 12px;
-  color: #6e6e76;
+  color: var(--blurt-muted);
   text-transform: uppercase;
   letter-spacing: 0.04em;
   padding: 16px 0 4px;
   list-style: none;
 }
+.row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 12px;
+  align-items: start;
+}
 .delete {
-  font-family: "Schibsted Grotesk", sans-serif;
+  font-family: var(--blurt-font-ui);
   font-size: 12px;
-  color: #6e6e76;
+  color: var(--blurt-muted);
   background: none;
   border: none;
   cursor: pointer;
@@ -29,22 +49,25 @@
   margin-top: 4px;
 }
 .savedLocally {
-  font-family: "Schibsted Grotesk", sans-serif;
+  font-family: var(--blurt-font-ui);
   font-size: 11px;
-  color: #6e6e76;
+  color: var(--blurt-muted);
   font-style: italic;
 }
 .time {
-  font-family: "Schibsted Grotesk", sans-serif;
+  font-family: var(--blurt-font-ui);
   font-size: 12px;
-  color: #6e6e76;
+  color: var(--blurt-muted);
   display: block;
-  margin-bottom: 4px;
+  /* time sits in the left gutter column, marked with a margin rule */
+  border-left: 2px solid var(--blurt-rule);
+  padding-left: 8px;
+  margin: 0;
 }
 .text {
-  font-family: "Newsreader", serif;
+  font-family: var(--blurt-font-thought);
   font-size: 18px;
-  color: #1a1a1c;
+  color: var(--blurt-ink);
   margin: 0;
   white-space: pre-wrap;
 }

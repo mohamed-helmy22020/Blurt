@@ -9,6 +9,7 @@ export type CaptureBoxProps = {
 export function CaptureBox({ onSave, disabled }: CaptureBoxProps) {
   const [text, setText] = useState("");
   const [saving, setSaving] = useState(false);
+  const [justSaved, setJustSaved] = useState(false);
   const ref = useRef<HTMLTextAreaElement>(null);
 
   const submitSave = async () => {
@@ -17,6 +18,8 @@ export function CaptureBox({ onSave, disabled }: CaptureBoxProps) {
     try {
       await onSave(text);
       setText("");
+      setJustSaved(true);
+      window.setTimeout(() => setJustSaved(false), 600);
       ref.current?.focus();
     } catch {
       // Preserve the text on failure.
@@ -43,11 +46,12 @@ export function CaptureBox({ onSave, disabled }: CaptureBoxProps) {
         onChange={(e) => setText(e.target.value)}
         onKeyDown={handleKeyDown}
         placeholder="Blurt a thought…"
+        aria-label="Thought"
         autoFocus
       />
       <button
         type="button"
-        className={styles.save}
+        className={`${styles.save} ${justSaved ? styles.pulsing : ""}`}
         disabled={disabled || saving || !text.trim()}
         onClick={() => void submitSave()}
       >

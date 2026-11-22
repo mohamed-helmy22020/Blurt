@@ -9,7 +9,8 @@
     "build": "tsc -p tsconfig.json",
     "lint": "eslint src",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test": "vitest run"
+    "test": "vitest run",
+    "design:check": "node scripts/design-check.mjs"
   },
   "dependencies": {
     "@blurt/core": "workspace:*",

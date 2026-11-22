@@ -2,7 +2,7 @@ import { beforeEach } from "vitest";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { contractTests } from "@blurt/core";
+import { contractTests } from "@blurt/core/contract";
 import { EncryptedSqliteBackend, InMemoryKeychain } from "../src/encrypted-sqlite.js";
 import { LocalBlurtStore } from "../src/store.js";
 

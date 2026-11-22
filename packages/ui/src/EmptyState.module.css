@@ -1,9 +1,10 @@
 .wrap {
   max-width: 680px;
   margin-top: 24px;
-  color: #6e6e76;
+  color: var(--blurt-muted);
 }
 .text {
-  font-family: "Schibsted Grotesk", sans-serif;
+  font-family: var(--blurt-font-ui);
   font-size: 14px;
+  color: var(--blurt-muted);
 }

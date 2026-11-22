@@ -14,24 +14,24 @@
   gap: 12px;
   align-items: center;
   padding: 8px 0;
-  border-bottom: 1px solid #e3e3dd;
+  border-bottom: 1px solid var(--blurt-rule);
 }
 .meta {
-  color: #6e6e76;
+  color: var(--blurt-muted);
   font-size: 12px;
 }
 .delete {
   margin-top: 32px;
-  border-top: 1px solid #e3e3dd;
+  border-top: 1px solid var(--blurt-rule);
   padding-top: 8px;
 }
 .delete h2 {
   font-size: 18px;
 }
 .danger {
-  color: #b00020;
+  color: var(--blurt-error);
   margin-top: 8px;
 }
 .error {
-  color: red;
+  color: var(--blurt-error);
 }

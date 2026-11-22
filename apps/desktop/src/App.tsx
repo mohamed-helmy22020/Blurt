@@ -127,8 +127,10 @@ export function App() {
       await store.downloadSnapshot?.((done) => setSnapshotProgress(done));
       await refresh();
       setSnapshotProgress(null);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Authentication failed");
+    } catch {
+      setError(
+        mode === "login" ? "Couldn't sign in. Check your email and password." : "Couldn't create your account. Please try again.",
+      );
     }
   };
 
@@ -183,8 +185,8 @@ export function App() {
     setDeleteError(null);
     try {
       await store.deleteAccount(password);
-    } catch (e) {
-      setDeleteError(e instanceof Error ? e.message : "Delete failed");
+    } catch {
+      setDeleteError("Couldn't delete your account. Check your password and try again.");
     }
   };
 
@@ -198,7 +200,7 @@ export function App() {
 
   if (isCapture) {
     return (
-      <main style={{ padding: 16, fontFamily: "Schibsted Grotesk, sans-serif", width: 520 }}>
+      <main style={{ padding: 16, fontFamily: "var(--blurt-font-ui)", maxWidth: 520 }}>
         <CaptureBox onSave={handleSave} />
       </main>
     );
@@ -215,8 +217,8 @@ export function App() {
             try {
               await store.requestPasswordReset?.(email);
               setResetMode("confirm");
-            } catch (e) {
-              setError(e instanceof Error ? e.message : "Request failed");
+            } catch {
+              setError("Couldn't send reset code. Please try again.");
             }
           }}
           onBack={() => setResetMode("none")}
@@ -238,8 +240,8 @@ export function App() {
               setResetMode("none");
               setResetCode("");
               setResetPassword("");
-            } catch (e) {
-              setError(e instanceof Error ? e.message : "Reset failed");
+            } catch {
+              setError("Couldn't reset your password. Check the code and try again.");
             }
           }}
           onBack={() => setResetMode("none")}
@@ -248,21 +250,23 @@ export function App() {
       );
     }
     return (
-      <main style={{ padding: 24, fontFamily: "Schibsted Grotesk, sans-serif", maxWidth: 680 }}>
+      <main style={{ padding: 24, fontFamily: "var(--blurt-font-ui)", maxWidth: "var(--blurt-column)" }}>
         <h1>Blurt</h1>
         <input
           type="email"
           placeholder="Email"
+          aria-label="Email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
         />
         <input
           type="password"
           placeholder="Password (min 12 chars)"
+          aria-label="Password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
         />
-        {error ? <p style={{ color: "red" }}>{error}</p> : null}
+        {error ? <p style={{ color: "var(--blurt-error)" }}>{error}</p> : null}
         <button type="button" onClick={() => void handleAuth("login")}>
           Log in
         </button>
@@ -301,7 +305,7 @@ export function App() {
   }
 
   return (
-    <main style={{ padding: 24, fontFamily: "Schibsted Grotesk, sans-serif", maxWidth: 680 }}>
+    <main style={{ padding: 24, fontFamily: "var(--blurt-font-ui)", maxWidth: "var(--blurt-column)" }}>
       <div style={{ display: "flex", justifyContent: "space-between" }}>
         <h1>Blurt</h1>
         <button type="button" onClick={() => void store.logout().then(() => setAuthState("signed-out"))}>

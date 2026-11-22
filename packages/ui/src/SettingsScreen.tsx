@@ -87,9 +87,10 @@ export function SettingsScreen({
           <p className={styles.row}>
             This permanently deletes your account, thoughts, sessions, and local data. This cannot be undone.
           </p>
-          <label className={styles.row}>
+          <label className={styles.row} htmlFor="delete-account-password">
             <span>Confirm with your password</span>
             <input
+              id="delete-account-password"
               type="password"
               placeholder="Password"
               value={deletePassword}

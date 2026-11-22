@@ -1,0 +1,71 @@
+/* Blurt design system — "Paper and ink" (issue #14 design QA).
+   Shared tokens, self-hosted fonts, base styles, focus and motion preferences. */
+
+@font-face {
+  font-family: "Newsreader";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("../assets/fonts/Newsreader-Normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Newsreader";
+  font-style: italic;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("../assets/fonts/Newsreader-Italic.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Schibsted Grotesk";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../assets/fonts/SchibstedGrotesk-400.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Schibsted Grotesk";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../assets/fonts/SchibstedGrotesk-700.woff2") format("woff2");
+}
+
+:root {
+  --blurt-paper: #fafaf7;
+  --blurt-ink: #1a1a1c;
+  /* --blurt-muted darkened from #6e6e76 to meet WCAG AA (>= 4.5:1) on --blurt-paper */
+  --blurt-muted: #595960;
+  --blurt-rule: #e3e3dd;
+  --blurt-ink-blue: #2145d9; /* darkened from #2b4eff so paper text passes WCAG AA on buttons */
+  --blurt-wash: #e8ecff;
+  --blurt-error: #b00020;
+  --blurt-column: 680px;
+  --blurt-font-ui: "Schibsted Grotesk", "Helvetica Neue", Arial, sans-serif;
+  --blurt-font-thought: "Newsreader", Georgia, serif;
+}
+
+html,
+body {
+  background: var(--blurt-paper);
+  color: var(--blurt-ink);
+  font-family: var(--blurt-font-ui);
+}
+
+:focus-visible {
+  outline: 2px solid var(--blurt-ink-blue);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

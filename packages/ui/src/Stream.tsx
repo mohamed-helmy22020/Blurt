@@ -44,25 +44,30 @@ export function Stream({ thoughts, onCopy, onDelete }: StreamProps) {
       );
     }
     rows.push(
-      <li key={t.id} className={styles.item} onClick={() => onCopy?.(t)}>
-        <time
-          className={styles.time}
-          title={new Date(t.createdAt).toLocaleString()}
-          dateTime={t.createdAt}
-          aria-label={new Date(t.createdAt).toLocaleString()}
+      <li key={t.id} className={styles.item}>
+        <button
+          type="button"
+          className={styles.copyTarget}
+          onClick={() => onCopy?.(t)}
+          aria-label={`Copy thought: ${t.text}`}
         >
-          {relativeTime(t.createdAt)}
-        </time>
-        <p className={styles.text}>{t.text}</p>
-        {t.savedLocally ? <span className={styles.savedLocally}>saved locally</span> : null}
+          <span className={styles.row}>
+            <time
+              className={styles.time}
+              title={new Date(t.createdAt).toLocaleString()}
+              dateTime={t.createdAt}
+            >
+              {relativeTime(t.createdAt)}
+            </time>
+            <span className={styles.text}>{t.text}</span>
+          </span>
+          {t.savedLocally ? <span className={styles.savedLocally}>saved locally</span> : null}
+        </button>
         {onDelete ? (
           <button
             type="button"
             className={styles.delete}
-            onClick={(e) => {
-              e.stopPropagation();
-              onDelete(t.id);
-            }}
+            onClick={() => onDelete(t.id)}
           >
             Delete
           </button>
