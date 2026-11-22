@@ -18,7 +18,7 @@ beforeEach(() => {
 });
 
 contractTests(
-  () => new LocalBlurtStore(new EncryptedSqliteBackend({ dbPath, keychain })),
+  async () => new LocalBlurtStore(await EncryptedSqliteBackend.create({ dbPath, keychain })),
   "local adapter",
   { persistent: true },
 );

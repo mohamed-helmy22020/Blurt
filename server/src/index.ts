@@ -1,9 +1,26 @@
 import { createApp } from "./app.js";
 import { env } from "./config/env.js";
 import { logger } from "./observability/logger.js";
+import { connectMongo, MongoUserRepository, MongoSessionRepository } from "./auth/mongo.js";
 
-const app = createApp();
+async function main() {
+  let repos: Parameters<typeof createApp>[0] | undefined;
+  if (env.MONGO_URI) {
+    try {
+      const { db } = await connectMongo(env.MONGO_URI);
+      repos = {
+        users: new MongoUserRepository(db),
+        sessions: new MongoSessionRepository(db),
+      };
+      logger.info("connected to mongodb");
+    } catch (err) {
+      logger.warn({ err }, "mongodb unavailable, using in-memory repositories");
+    }
+  }
+  const app = createApp(repos);
+  app.listen(env.PORT, () => {
+    logger.info({ port: env.PORT }, "server started");
+  });
+}
 
-app.listen(env.PORT, () => {
-  logger.info({ port: env.PORT }, "server started");
-});
+void main();

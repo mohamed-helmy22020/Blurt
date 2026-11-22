@@ -1,5 +1,6 @@
 import type { AuthState, BlurtStore, ExportFormat, ListResult, Thought, User } from "@blurt/core";
-import { InMemoryStorageBackend, type StorageBackend } from "./storage.js";
+import { InMemoryKeychain, InMemoryStorageBackend, type Keychain, type StorageBackend } from "./storage.js";
+import type { AuthClient } from "./auth.js";
 
 export class LocalBlurtStore implements BlurtStore {
   private backend: StorageBackend;
@@ -8,11 +9,35 @@ export class LocalBlurtStore implements BlurtStore {
   private users = new Map<string, { id: string; email: string; password: string }>();
   private currentUser: User | null = null;
   private listeners = new Set<(state: AuthState) => void>();
+  private authClient: AuthClient | undefined;
+  private keychain: Keychain;
+  private accessToken: string | null = null;
 
-  constructor(backend: StorageBackend = new InMemoryStorageBackend()) {
+  constructor(
+    backend: StorageBackend = new InMemoryStorageBackend(),
+    options?: { authClient?: AuthClient; keychain?: Keychain },
+  ) {
     this.backend = backend;
+    this.authClient = options?.authClient;
+    this.keychain = options?.keychain ?? new InMemoryKeychain();
     this.migrate();
     this.thoughts = this.backend.loadThoughts();
+  }
+
+  async init(): Promise<void> {
+    if (!this.authClient) return;
+    const refresh = await this.keychain.getSecret("blurt", "refresh-token");
+    if (!refresh) return;
+    try {
+      const tokens = await this.authClient.refresh(refresh);
+      await this.keychain.setSecret("blurt", "refresh-token", tokens.refreshToken);
+      this.accessToken = tokens.accessToken;
+      this.currentUser = tokens.user;
+      this.setAuthState("signed-in");
+    } catch {
+      await this.keychain.setSecret("blurt", "refresh-token", "");
+      this.setAuthState("signed-out");
+    }
   }
 
   private migrate(): void {
@@ -36,6 +61,14 @@ export class LocalBlurtStore implements BlurtStore {
   }
 
   async register(email: string, password: string): Promise<User> {
+    if (this.authClient) {
+      const tokens = await this.authClient.register(email, password);
+      await this.keychain.setSecret("blurt", "refresh-token", tokens.refreshToken);
+      this.accessToken = tokens.accessToken;
+      this.currentUser = tokens.user;
+      this.setAuthState("signed-in");
+      return tokens.user;
+    }
     const normalized = email.trim().toLowerCase();
     if (this.users.has(normalized)) throw new Error("account exists");
     const user = { id: crypto.randomUUID(), email: normalized, password };
@@ -46,6 +79,14 @@ export class LocalBlurtStore implements BlurtStore {
   }
 
   async login(email: string, password: string): Promise<User> {
+    if (this.authClient) {
+      const tokens = await this.authClient.login(email, password);
+      await this.keychain.setSecret("blurt", "refresh-token", tokens.refreshToken);
+      this.accessToken = tokens.accessToken;
+      this.currentUser = tokens.user;
+      this.setAuthState("signed-in");
+      return tokens.user;
+    }
     const normalized = email.trim().toLowerCase();
     const user = this.users.get(normalized);
     if (!user || user.password !== password) throw new Error("invalid credentials");
@@ -55,6 +96,15 @@ export class LocalBlurtStore implements BlurtStore {
   }
 
   async logout(): Promise<void> {
+    if (this.authClient) {
+      const refresh = await this.keychain.getSecret("blurt", "refresh-token");
+      if (refresh) await this.authClient.logout(refresh);
+      await this.keychain.setSecret("blurt", "refresh-token", "");
+      this.accessToken = null;
+      this.currentUser = null;
+      this.setAuthState("signed-out");
+      return;
+    }
     this.currentUser = null;
     this.setAuthState("signed-out");
   }

@@ -1,22 +1,43 @@
 import React, { useEffect, useState } from "react";
-import { LocalBlurtStore, LocalStorageBackend } from "@blurt/native";
+import { LocalBlurtStore, LocalStorageBackend, HttpAuthClient, TauriKeychain } from "@blurt/native";
 import type { Thought } from "@blurt/core";
 import { CaptureBox, EmptyState, Stream } from "@blurt/ui";
 
-const store = new LocalBlurtStore(new LocalStorageBackend("blurt.thoughts"));
+const store = new LocalBlurtStore(new LocalStorageBackend("blurt.thoughts"), {
+  authClient: new HttpAuthClient("http://localhost:3000"),
+  keychain: new TauriKeychain(),
+});
 
 export function App() {
   const [thoughts, setThoughts] = useState<Thought[]>([]);
+  const [authState, setAuthState] = useState(store.getAuthState());
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState<string | null>(null);
   const [pendingDeletes, setPendingDeletes] = useState<Map<string, Thought>>(new Map());
+
+  useEffect(() => {
+    void store.init().then(() => setAuthState(store.getAuthState()));
+    void store.listThoughts().then(({ items }) => setThoughts(items));
+    const unsub = store.onAuthStateChange(setAuthState);
+    return unsub;
+  }, []);
 
   const refresh = async () => {
     const { items } = await store.listThoughts();
     setThoughts(items);
   };
 
-  useEffect(() => {
-    void refresh();
-  }, []);
+  const handleAuth = async (mode: "login" | "register") => {
+    setError(null);
+    try {
+      if (mode === "login") await store.login(email, password);
+      else await store.register(email, password);
+      setAuthState(store.getAuthState());
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Authentication failed");
+    }
+  };
 
   const handleSave = async (text: string) => {
     await store.saveThought(text, crypto.randomUUID());
@@ -58,8 +79,41 @@ export function App() {
     }
   };
 
+  if (authState !== "signed-in") {
+    return (
+      <main style={{ padding: 24, fontFamily: "Schibsted Grotesk, sans-serif", maxWidth: 680 }}>
+        <h1>Blurt</h1>
+        <input
+          type="email"
+          placeholder="Email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+        />
+        <input
+          type="password"
+          placeholder="Password (min 12 chars)"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+        />
+        {error ? <p style={{ color: "red" }}>{error}</p> : null}
+        <button type="button" onClick={() => void handleAuth("login")}>
+          Log in
+        </button>
+        <button type="button" onClick={() => void handleAuth("register")}>
+          Register
+        </button>
+      </main>
+    );
+  }
+
   return (
     <main style={{ padding: 24, fontFamily: "Schibsted Grotesk, sans-serif", maxWidth: 680 }}>
+      <div style={{ display: "flex", justifyContent: "space-between" }}>
+        <h1>Blurt</h1>
+        <button type="button" onClick={() => void store.logout().then(() => setAuthState("signed-out"))}>
+          Log out
+        </button>
+      </div>
       <CaptureBox onSave={handleSave} />
       {pendingDeletes.size > 0 ? (
         <div style={{ marginTop: 8 }}>

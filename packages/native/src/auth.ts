@@ -1,0 +1,49 @@
+export interface AuthTokens {
+  accessToken: string;
+  refreshToken: string;
+  user: { id: string; email: string };
+}
+
+export interface AuthClient {
+  register(email: string, password: string): Promise<AuthTokens>;
+  login(email: string, password: string): Promise<AuthTokens>;
+  refresh(refreshToken: string): Promise<AuthTokens>;
+  logout(refreshToken: string): Promise<void>;
+}
+
+export class HttpAuthClient implements AuthClient {
+  constructor(private readonly baseUrl: string) {}
+
+  private async request(path: string, body: unknown): Promise<AuthTokens> {
+    const res = await fetch(`${this.baseUrl}${path}`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    if (!res.ok) {
+      const data = (await res.json().catch(() => ({}))) as { error?: { message?: string } };
+      throw new Error(data?.error?.message ?? `request failed: ${res.status}`);
+    }
+    return (await res.json()) as AuthTokens;
+  }
+
+  register(email: string, password: string): Promise<AuthTokens> {
+    return this.request("/api/v1/auth/register", { email, password });
+  }
+
+  login(email: string, password: string): Promise<AuthTokens> {
+    return this.request("/api/v1/auth/login", { email, password });
+  }
+
+  async refresh(refreshToken: string): Promise<AuthTokens> {
+    return this.request("/api/v1/auth/refresh", { refreshToken });
+  }
+
+  async logout(refreshToken: string): Promise<void> {
+    await fetch(`${this.baseUrl}/api/v1/auth/logout`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ refreshToken }),
+    });
+  }
+}

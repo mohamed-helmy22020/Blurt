@@ -10,17 +10,22 @@ export { InMemoryKeychain };
 
 export class FileKeychain implements Keychain {
   constructor(private readonly filePath: string) {}
-  getSecret(): string | null {
+  async getSecret(): Promise<string | null> {
     if (!existsSync(this.filePath)) return null;
     return readFileSync(this.filePath, "utf8");
   }
-  setSecret(_service: string, _account: string, value: string): void {
+  async setSecret(_service: string, _account: string, value: string): Promise<void> {
     mkdirSync(dirname(this.filePath), { recursive: true });
     writeFileSync(this.filePath, value, { mode: 0o600 });
   }
 }
 
 export interface EncryptedSqliteBackendOptions {
+  dbPath: string;
+  key: Buffer;
+}
+
+export interface EncryptedSqliteBackendCreateOptions {
   dbPath: string;
   keychain: Keychain;
   service?: string;
@@ -33,18 +38,21 @@ export class EncryptedSqliteBackend implements StorageBackend {
   private version = 0;
 
   constructor(options: EncryptedSqliteBackendOptions) {
-    const service = options.service ?? "blurt";
-    const account = options.account ?? "db-key";
-    let secret = options.keychain.getSecret(service, account);
-    if (!secret) {
-      secret = randomBytes(32).toString("base64");
-      options.keychain.setSecret(service, account, secret);
-    }
-    this.key = Buffer.from(secret, "base64");
-
+    this.key = options.key;
     mkdirSync(dirname(options.dbPath), { recursive: true });
     this.db = new DatabaseSync(options.dbPath);
     this.migrate();
+  }
+
+  static async create(options: EncryptedSqliteBackendCreateOptions): Promise<EncryptedSqliteBackend> {
+    const service = options.service ?? "blurt";
+    const account = options.account ?? "db-key";
+    let secret = await options.keychain.getSecret(service, account);
+    if (!secret) {
+      secret = randomBytes(32).toString("base64");
+      await options.keychain.setSecret(service, account, secret);
+    }
+    return new EncryptedSqliteBackend({ dbPath: options.dbPath, key: Buffer.from(secret, "base64") });
   }
 
   private migrate(): void {

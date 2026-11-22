@@ -167,9 +167,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "blurt-core"
+version = "0.1.0"
+
+[[package]]
 name = "blurt-desktop"
 version = "0.1.0"
 dependencies = [
+ "blurt-core",
  "serde",
  "serde_json",
  "tauri",

@@ -6,10 +6,20 @@ import { randomUUID } from "node:crypto";
 import { allowedOrigins } from "./config/env.js";
 import { logger } from "./observability/logger.js";
 import { initSentry, Sentry } from "./observability/sentry.js";
+import { createAuthRouter } from "./auth/routes.js";
+import type { UserRepository, SessionRepository } from "./auth/repositories.js";
+import { InMemoryUserRepository, InMemorySessionRepository } from "./auth/repositories.js";
 
 initSentry();
 
-export function createApp(): express.Express {
+export function createApp(repos?: {
+  users: UserRepository;
+  sessions: SessionRepository;
+}): express.Express {
+  const r = repos ?? {
+    users: new InMemoryUserRepository(),
+    sessions: new InMemorySessionRepository(),
+  };
   const app = express();
 
   app.set("trust proxy", true);
@@ -47,6 +57,7 @@ export function createApp(): express.Express {
     res.json({ status: "ok", prefix: "/api/v1" });
   });
   app.use("/api/v1", api);
+  app.use("/api/v1/auth", createAuthRouter(r));
 
   app.use((err: Error, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
     logger.error({ err }, "request error");

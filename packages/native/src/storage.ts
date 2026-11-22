@@ -7,8 +7,8 @@ export interface StorageBackend {
 }
 
 export interface Keychain {
-  getSecret(service: string, account: string): string | null;
-  setSecret(service: string, account: string, value: string): void;
+  getSecret(service: string, account: string): Promise<string | null>;
+  setSecret(service: string, account: string, value: string): Promise<void>;
 }
 
 export class InMemoryKeychain implements Keychain {
@@ -16,10 +16,10 @@ export class InMemoryKeychain implements Keychain {
   private key(service: string, account: string): string {
     return `${service}\u0000${account}`;
   }
-  getSecret(service: string, account: string): string | null {
+  async getSecret(service: string, account: string): Promise<string | null> {
     return this.secrets.get(this.key(service, account)) ?? null;
   }
-  setSecret(service: string, account: string, value: string): void {
+  async setSecret(service: string, account: string, value: string): Promise<void> {
     this.secrets.set(this.key(service, account), value);
   }
 }

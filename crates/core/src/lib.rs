@@ -1,5 +1,11 @@
 use std::collections::HashMap;
+use std::env;
+use std::fs;
+use std::path::PathBuf;
 use std::sync::Mutex;
+
+#[cfg(unix)]
+use std::os::unix::fs::PermissionsExt;
 
 pub trait Platform {
     fn name(&self) -> &'static str;
@@ -47,6 +53,63 @@ impl Platform for FakePlatform {
         } else {
             Err("lock poisoned".to_string())
         }
+    }
+}
+
+pub struct FilePlatform;
+
+impl FilePlatform {
+    pub fn new() -> Self {
+        Self
+    }
+
+    fn config_dir() -> PathBuf {
+        if let Ok(xdg) = env::var("XDG_CONFIG_HOME") {
+            if !xdg.is_empty() {
+                return PathBuf::from(xdg).join("blurt");
+            }
+        }
+        if let Ok(home) = env::var("HOME") {
+            return PathBuf::from(home).join(".config").join("blurt");
+        }
+        PathBuf::from(".config").join("blurt")
+    }
+
+    fn secret_path(service: &str, account: &str) -> PathBuf {
+        Self::config_dir().join(format!("{}.{}.secret", service, account))
+    }
+}
+
+impl Default for FilePlatform {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl Platform for FilePlatform {
+    fn name(&self) -> &'static str {
+        "file"
+    }
+
+    fn get_secret(&self, service: &str, account: &str) -> Option<String> {
+        fs::read_to_string(Self::secret_path(service, account)).ok()
+    }
+
+    fn set_secret(&self, service: &str, account: &str, value: &str) -> Result<(), String> {
+        let path = Self::secret_path(service, account);
+        if let Some(parent) = path.parent() {
+            fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+        }
+        fs::write(&path, value).map_err(|e| e.to_string())?;
+        #[cfg(unix)]
+        {
+            let mut perms = fs::metadata(&path)
+                .map_err(|e| e.to_string())?
+                .permissions();
+            perms.set_mode(0o600);
+            fs::set_permissions(&path, perms).map_err(|e| e.to_string())?;
+        }
+        Ok(())
     }
 }
 
