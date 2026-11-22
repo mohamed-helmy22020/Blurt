@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from "react";
 import { LocalBlurtStore, LocalStorageBackend, HttpAuthClient, TauriKeychain } from "@blurt/native";
 import type { Thought } from "@blurt/core";
-import { CaptureBox, EmptyState, Stream } from "@blurt/ui";
+import { CaptureBox, EmptyState, SettingsScreen, Stream } from "@blurt/ui";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
+import { getVersion } from "@tauri-apps/api/app";
 
 const store = new LocalBlurtStore(new LocalStorageBackend("blurt.thoughts"), {
   authClient: new HttpAuthClient("http://localhost:3000"),
@@ -30,11 +32,21 @@ export function App() {
   const [searchQuery, setSearchQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
   const [searchResults, setSearchResults] = useState<Thought[] | null>(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [sessions, setSessions] = useState<Array<{ id: string; userAgent: string; createdAt: string; expiresAt: string; revokedAt?: string; lastUsedAt: string }>>([]);
+  const [autostart, setAutostart] = useState(false);
+  const [version, setVersion] = useState("");
 
   useEffect(() => {
     const timer = window.setTimeout(() => setDebouncedQuery(searchQuery), 200);
     return () => window.clearTimeout(timer);
   }, [searchQuery]);
+
+  useEffect(() => {
+    if (settingsOpen && authState === "signed-in") {
+      void store.listSessions?.().then((s) => setSessions(s ?? []));
+    }
+  }, [settingsOpen, authState]);
 
   useEffect(() => {
     if (!debouncedQuery) {
@@ -49,6 +61,10 @@ export function App() {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "f") {
         e.preventDefault();
         setSearchOpen(true);
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key === ",") {
+        e.preventDefault();
+        setSettingsOpen(true);
       }
       if (e.key === "Escape") {
         if (isCapture) {
@@ -66,6 +82,12 @@ export function App() {
   }, [isCapture]);
 
   useEffect(() => {
+    void getVersion().then(setVersion).catch(() => {});
+    void invoke<boolean>("autostart_enabled").then(setAutostart).catch(() => {});
+    let unlistenSettings: (() => void) | null = null;
+    void listen("open-settings", () => setSettingsOpen(true)).then((fn) => {
+      unlistenSettings = fn;
+    });
     void store.init().then(async () => {
       setAuthState(store.getAuthState());
       if (store.getAuthState() === "signed-in") {
@@ -81,6 +103,7 @@ export function App() {
     return () => {
       unsubAuth();
       unsubChanges();
+      unlistenSettings?.();
     };
   }, []);
 
@@ -183,6 +206,27 @@ export function App() {
           Register
         </button>
       </main>
+    );
+  }
+
+  if (settingsOpen) {
+    return (
+      <SettingsScreen
+        accountEmail={store.getAccount?.()?.email ?? undefined}
+        sessions={sessions.map((s) => ({ ...s, lastUsedAt: s.lastUsedAt ?? s.createdAt }))}
+        autostart={autostart}
+        onAutostartChange={async (v) => {
+          setAutostart(v);
+          await invoke("autostart_set", { enabled: v });
+        }}
+        shortcut="Super+Shift+Space"
+        version={version}
+        onRevoke={async (id) => {
+          await store.revokeSession?.(id);
+          setSessions((prev) => prev.filter((x) => x.id !== id));
+        }}
+        onBack={() => setSettingsOpen(false)}
+      />
     );
   }
 

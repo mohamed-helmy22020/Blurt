@@ -15,4 +15,6 @@ export type SessionRecord = {
   expiresAt: string;
   revokedAt?: string;
   userAgent?: string;
+  lastUsedAt?: string;
+  revokedReason?: "rotation" | "revoked";
 };

@@ -51,7 +51,7 @@ export class AuthService {
     const live = active.filter((s) => !s.revokedAt && new Date(s.expiresAt) > new Date());
     if (live.length >= MAX_SESSIONS) {
       const oldest = [...live].sort((a, b) => a.createdAt.localeCompare(b.createdAt))[0];
-      if (oldest) await this.sessions.revoke(oldest.id);
+      if (oldest) await this.sessions.revoke(oldest.id, "revoked");
     }
     return this.createSession(user, userAgent);
   }
@@ -61,9 +61,11 @@ export class AuthService {
     const session = await this.sessions.findByTokenHash(hash);
     if (!session) throw new AuthError("invalid_refresh", "Invalid refresh token");
     if (session.revokedAt) {
-      // reuse detection: revoke family
-      await this.sessions.revokeFamily(session.familyId);
-      throw new AuthError("reuse_detected", "Refresh token reuse detected");
+      if (session.revokedReason === "rotation") {
+        await this.sessions.revokeFamily(session.familyId);
+        throw new AuthError("reuse_detected", "Refresh token reuse detected");
+      }
+      throw new AuthError("invalid_refresh", "Session revoked");
     }
     if (new Date(session.expiresAt) <= new Date()) {
       throw new AuthError("expired_refresh", "Refresh token expired");
@@ -72,7 +74,7 @@ export class AuthService {
     if (!user) throw new AuthError("invalid_refresh", "Invalid refresh token");
 
     // rotate
-    await this.sessions.revoke(session.id);
+    await this.sessions.revoke(session.id, "rotation");
     const familyId = session.familyId;
     const newRefresh = randomBytes(48).toString("base64url");
     const newHash = hashToken(newRefresh);
@@ -82,6 +84,7 @@ export class AuthService {
       familyId,
       createdAt: new Date().toISOString(),
       expiresAt: new Date(Date.now() + REFRESH_TTL_MS).toISOString(),
+      lastUsedAt: new Date().toISOString(),
     };
     if (session.userAgent) rotated.userAgent = session.userAgent;
     await this.sessions.create(rotated);
@@ -92,7 +95,7 @@ export class AuthService {
   async logout(refreshToken: string): Promise<void> {
     const hash = hashToken(refreshToken);
     const session = await this.sessions.findByTokenHash(hash);
-    if (session) await this.sessions.revoke(session.id);
+    if (session) await this.sessions.revoke(session.id, "revoked");
   }
 
   private async createSession(user: UserRecord, userAgent?: string): Promise<AuthResult> {
@@ -104,6 +107,7 @@ export class AuthService {
       familyId,
       createdAt: new Date().toISOString(),
       expiresAt: new Date(Date.now() + REFRESH_TTL_MS).toISOString(),
+      lastUsedAt: new Date().toISOString(),
     };
     if (userAgent) created.userAgent = userAgent;
     await this.sessions.create(created);

@@ -1,4 +1,4 @@
-import type { AuthState, BlurtStore, ExportFormat, ListResult, Thought, User } from "@blurt/core";
+import type { AuthState, BlurtStore, ExportFormat, ListResult, SessionInfo, Thought, User } from "@blurt/core";
 import { InMemoryKeychain, InMemoryStorageBackend, type Keychain, type OutboxItem, type StorageBackend } from "./storage.js";
 import type { AuthClient } from "./auth.js";
 
@@ -291,6 +291,21 @@ export class LocalBlurtStore implements BlurtStore {
 
   getPendingCount(): number {
     return this.outbox.length;
+  }
+
+  getAccount(): { id: string; email: string } | null {
+    return this.currentUser;
+  }
+
+  async listSessions(): Promise<SessionInfo[]> {
+    if (!this.authClient || !this.accessToken) return [];
+    const sessions = await this.authClient.listSessions(this.accessToken);
+    return sessions.map((s) => ({ ...s, lastUsedAt: s.lastUsedAt ?? s.createdAt }));
+  }
+
+  async revokeSession(id: string): Promise<void> {
+    if (!this.authClient || !this.accessToken) return;
+    await this.authClient.revokeSession(this.accessToken, id);
   }
 
   private enqueue(thought: Thought): void {

@@ -16,6 +16,7 @@ blurt-core = { path = "../../../crates/core" }
 tauri-plugin-global-shortcut = "2"
 tauri-plugin-single-instance = "2"
 tauri-plugin-autostart = "2"
+tauri-plugin-window-state = "2"
 
 [features]
 default = ["custom-protocol"]

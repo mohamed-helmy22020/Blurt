@@ -3,6 +3,7 @@ import rateLimit from "express-rate-limit";
 import { z } from "zod";
 import { AuthService, AuthError } from "./service.js";
 import type { UserRepository, SessionRepository } from "./repositories.js";
+import { requireAuth } from "./middleware.js";
 
 const registerSchema = z.object({
   email: z.string().email(),
@@ -115,6 +116,33 @@ export function createAuthRouter(repos: { users: UserRepository; sessions: Sessi
       return;
     }
     await service.logout(parsed.data.refreshToken);
+    res.status(204).send();
+  });
+
+  router.get("/sessions", requireAuth, async (req, res) => {
+    const userId = (req as { userId?: string }).userId!;
+    const sessions = await repos.sessions.listByUser(userId);
+    res.json({
+      sessions: sessions.map((s) => ({
+        id: s.id,
+        userAgent: s.userAgent ?? "unknown",
+        createdAt: s.createdAt,
+        expiresAt: s.expiresAt,
+        revokedAt: s.revokedAt,
+        lastUsedAt: s.lastUsedAt ?? s.createdAt,
+      })),
+    });
+  });
+
+  router.delete("/sessions/:id", requireAuth, async (req, res) => {
+    const userId = (req as { userId?: string }).userId!;
+    const sessions = await repos.sessions.listByUser(userId);
+    const target = sessions.find((s) => s.id === req.params.id);
+    if (!target) {
+      res.status(404).json({ error: { code: "not_found", message: "Session not found" } });
+      return;
+    }
+    await repos.sessions.revoke(target.id);
     res.status(204).send();
   });
 

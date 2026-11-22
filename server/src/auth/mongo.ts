@@ -46,8 +46,11 @@ export class MongoSessionRepository implements SessionRepository {
   async findByTokenHash(hash: string): Promise<SessionRecord | null> {
     return (await this.db.collection<SessionRecord>("sessions").findOne({ refreshTokenHash: hash })) ?? null;
   }
-  async revoke(id: string): Promise<void> {
-    await this.db.collection("sessions").updateOne({ id }, { $set: { revokedAt: new Date().toISOString() } });
+  async revoke(id: string, reason?: "rotation" | "revoked"): Promise<void> {
+    await this.db.collection("sessions").updateOne(
+      { id },
+      { $set: { revokedAt: new Date().toISOString(), revokedReason: reason ?? "revoked" } },
+    );
   }
   async revokeFamily(familyId: string): Promise<void> {
     await this.db

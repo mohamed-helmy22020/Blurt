@@ -41,6 +41,8 @@ describe("offline outbox", () => {
       login: async () => ({ accessToken: "tok", refreshToken: "r", user: { id: "u", email: "a@b.com" } }),
       refresh: async () => ({ accessToken: "tok", refreshToken: "new", user: { id: "u", email: "a@b.com" } }),
       logout: async () => {},
+      listSessions: async () => [],
+      revokeSession: async () => {},
     };
 
     const store = new LocalBlurtStore(backend, {

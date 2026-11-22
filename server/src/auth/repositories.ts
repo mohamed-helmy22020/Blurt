@@ -10,7 +10,7 @@ export interface UserRepository {
 export interface SessionRepository {
   create(session: Omit<SessionRecord, "id">): Promise<SessionRecord>;
   findByTokenHash(hash: string): Promise<SessionRecord | null>;
-  revoke(id: string): Promise<void>;
+  revoke(id: string, reason?: "rotation" | "revoked"): Promise<void>;
   revokeFamily(familyId: string): Promise<void>;
   listByUser(userId: string): Promise<SessionRecord[]>;
 }
@@ -40,9 +40,12 @@ export class InMemorySessionRepository implements SessionRepository {
   async findByTokenHash(hash: string): Promise<SessionRecord | null> {
     return this.sessions.find((s) => s.refreshTokenHash === hash) ?? null;
   }
-  async revoke(id: string): Promise<void> {
+  async revoke(id: string, reason?: "rotation" | "revoked"): Promise<void> {
     const s = this.sessions.find((x) => x.id === id);
-    if (s) s.revokedAt = new Date().toISOString();
+    if (s) {
+      s.revokedAt = new Date().toISOString();
+      s.revokedReason = reason ?? "revoked";
+    }
   }
   async revokeFamily(familyId: string): Promise<void> {
     for (const s of this.sessions) {

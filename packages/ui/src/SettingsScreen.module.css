@@ -1,0 +1,22 @@
+.wrap {
+  max-width: 680px;
+  padding: 24px;
+}
+.row {
+  margin: 8px 0;
+}
+.list {
+  list-style: none;
+  padding: 0;
+}
+.session {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid #e3e3dd;
+}
+.meta {
+  color: #6e6e76;
+  font-size: 12px;
+}

@@ -14,6 +14,15 @@ export type User = {
 
 export type AuthState = "signed-out" | "signed-in" | "offline";
 
+export type SessionInfo = {
+  id: string;
+  userAgent: string;
+  createdAt: string;
+  expiresAt: string;
+  revokedAt?: string;
+  lastUsedAt: string;
+};
+
 export type ExportFormat = "json" | "markdown" | "text";
 
 export type ListResult = {

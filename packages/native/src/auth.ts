@@ -1,3 +1,5 @@
+import type { SessionInfo } from "@blurt/core";
+
 export interface AuthTokens {
   accessToken: string;
   refreshToken: string;
@@ -9,6 +11,8 @@ export interface AuthClient {
   login(email: string, password: string): Promise<AuthTokens>;
   refresh(refreshToken: string): Promise<AuthTokens>;
   logout(refreshToken: string): Promise<void>;
+  listSessions(accessToken: string): Promise<SessionInfo[]>;
+  revokeSession(accessToken: string, id: string): Promise<void>;
 }
 
 export class HttpAuthClient implements AuthClient {
@@ -44,6 +48,22 @@ export class HttpAuthClient implements AuthClient {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ refreshToken }),
+    });
+  }
+
+  async listSessions(accessToken: string): Promise<SessionInfo[]> {
+    const res = await fetch(`${this.baseUrl}/api/v1/auth/sessions`, {
+      headers: { authorization: `Bearer ${accessToken}` },
+    });
+    if (!res.ok) throw new Error("failed to list sessions");
+    const data = (await res.json()) as { sessions: SessionInfo[] };
+    return data.sessions;
+  }
+
+  async revokeSession(accessToken: string, id: string): Promise<void> {
+    await fetch(`${this.baseUrl}/api/v1/auth/sessions/${id}`, {
+      method: "DELETE",
+      headers: { authorization: `Bearer ${accessToken}` },
     });
   }
 }

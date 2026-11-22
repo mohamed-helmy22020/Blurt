@@ -1,4 +1,4 @@
-import type { AuthState, ExportFormat, ListResult, Thought, User } from "./types.js";
+import type { AuthState, ExportFormat, ListResult, SessionInfo, Thought, User } from "./types.js";
 
 export interface BlurtStore {
   getAuthState(): AuthState;
@@ -14,6 +14,10 @@ export interface BlurtStore {
   searchThoughts(query: string): Promise<Thought[]>;
 
   sync(): Promise<void>;
+
+  getAccount?(): { id: string; email: string } | null;
+  listSessions?(): Promise<SessionInfo[]>;
+  revokeSession?(id: string): Promise<void>;
 
   getPendingCount(): number;
 
