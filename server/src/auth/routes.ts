@@ -3,6 +3,10 @@ import rateLimit from "express-rate-limit";
 import { z } from "zod";
 import { AuthService, AuthError } from "./service.js";
 import type { UserRepository, SessionRepository } from "./repositories.js";
+import { InMemoryPasswordResetRepository, type PasswordResetRepository } from "./password-reset.js";
+import { ResetService } from "./reset-service.js";
+import type { Mailer } from "../mail/mailer.js";
+import { FakeMailer } from "../mail/mailer.js";
 import { requireAuth } from "./middleware.js";
 
 const registerSchema = z.object({
@@ -23,9 +27,15 @@ const logoutSchema = z.object({
   refreshToken: z.string().min(1),
 });
 
-export function createAuthRouter(repos: { users: UserRepository; sessions: SessionRepository }): Router {
+export function createAuthRouter(
+  repos: { users: UserRepository; sessions: SessionRepository },
+  options?: { mailer?: Mailer | undefined; resets?: PasswordResetRepository | undefined },
+): Router {
   const router = Router();
   const service = new AuthService(repos.users, repos.sessions);
+  const resets = options?.resets ?? new InMemoryPasswordResetRepository();
+  const mailer = options?.mailer ?? new FakeMailer();
+  const resetService = new ResetService(repos.users, repos.sessions, resets, mailer);
 
   const ipLimiter = rateLimit({
     windowMs: 60 * 1000,
@@ -144,6 +154,41 @@ export function createAuthRouter(repos: { users: UserRepository; sessions: Sessi
     }
     await repos.sessions.revoke(target.id);
     res.status(204).send();
+  });
+
+  const requestResetSchema = z.object({ email: z.string().email() });
+  const confirmResetSchema = z.object({
+    email: z.string().email(),
+    code: z.string().regex(/^\d{6}$/),
+    password: z.string().min(12),
+  });
+
+  router.post("/password-reset/request", ipLimiter, accountRateLimit, async (req, res) => {
+    const parsed = requestResetSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: { code: "validation_error", message: "Invalid input" } });
+      return;
+    }
+    await resetService.request(parsed.data.email);
+    res.status(200).json({ status: "ok" });
+  });
+
+  router.post("/password-reset/confirm", ipLimiter, accountRateLimit, async (req, res) => {
+    const parsed = confirmResetSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: { code: "validation_error", message: "Invalid input" } });
+      return;
+    }
+    try {
+      await resetService.confirm(parsed.data.email, parsed.data.code, parsed.data.password);
+      res.status(200).json({ status: "ok" });
+    } catch (err) {
+      if (err instanceof AuthError) {
+        res.status(400).json({ error: { code: err.code, message: err.message } });
+        return;
+      }
+      res.status(500).json({ error: { code: "internal_error", message: "Something went wrong" } });
+    }
   });
 
   return router;

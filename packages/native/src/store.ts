@@ -309,6 +309,16 @@ export class LocalBlurtStore implements BlurtStore {
     await this.authClient.revokeSession(this.accessToken, id);
   }
 
+  async requestPasswordReset(email: string): Promise<void> {
+    if (!this.authClient) return;
+    await this.authClient.requestPasswordReset(email);
+  }
+
+  async confirmPasswordReset(email: string, code: string, password: string): Promise<void> {
+    if (!this.authClient) return;
+    await this.authClient.confirmPasswordReset(email, code, password);
+  }
+
   private enqueue(thought: Thought): void {
     if (!this.outbox.find((o) => o.id === thought.id)) {
       this.outbox.push({ id: thought.id, thought });

@@ -13,6 +13,8 @@ export interface AuthClient {
   logout(refreshToken: string): Promise<void>;
   listSessions(accessToken: string): Promise<SessionInfo[]>;
   revokeSession(accessToken: string, id: string): Promise<void>;
+  requestPasswordReset(email: string): Promise<void>;
+  confirmPasswordReset(email: string, code: string, password: string): Promise<void>;
 }
 
 export class HttpAuthClient implements AuthClient {
@@ -65,5 +67,22 @@ export class HttpAuthClient implements AuthClient {
       method: "DELETE",
       headers: { authorization: `Bearer ${accessToken}` },
     });
+  }
+
+  async requestPasswordReset(email: string): Promise<void> {
+    await fetch(`${this.baseUrl}/api/v1/auth/password-reset/request`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ email }),
+    });
+  }
+
+  async confirmPasswordReset(email: string, code: string, password: string): Promise<void> {
+    const res = await fetch(`${this.baseUrl}/api/v1/auth/password-reset/confirm`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ email, code, password }),
+    });
+    if (!res.ok) throw new Error("reset failed");
   }
 }

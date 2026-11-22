@@ -2,6 +2,8 @@ import { createApp } from "./app.js";
 import { env } from "./config/env.js";
 import { logger } from "./observability/logger.js";
 import { connectMongo, MongoUserRepository, MongoSessionRepository } from "./auth/mongo.js";
+import { SmtpMailer } from "./mail/mailer.js";
+import { InMemoryPasswordResetRepository } from "./auth/password-reset.js";
 import { MongoThoughtRepository } from "./thoughts/mongo.js";
 import { MongoChangeRepository } from "./sync/mongo.js";
 
@@ -15,6 +17,8 @@ async function main() {
         sessions: new MongoSessionRepository(db),
         thoughts: new MongoThoughtRepository(db),
         changes: new MongoChangeRepository(db),
+        mailer: new SmtpMailer(),
+        resets: new InMemoryPasswordResetRepository(),
       };
       logger.info("connected to mongodb");
     } catch (err) {

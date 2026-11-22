@@ -9,6 +9,8 @@ import { initSentry, Sentry } from "./observability/sentry.js";
 import { createAuthRouter } from "./auth/routes.js";
 import type { UserRepository, SessionRepository } from "./auth/repositories.js";
 import { InMemoryUserRepository, InMemorySessionRepository } from "./auth/repositories.js";
+import type { Mailer } from "./mail/mailer.js";
+import type { PasswordResetRepository } from "./auth/password-reset.js";
 import { createThoughtsRouter } from "./thoughts/routes.js";
 import type { ThoughtRepository } from "./thoughts/repositories.js";
 import { InMemoryThoughtRepository } from "./thoughts/repositories.js";
@@ -23,6 +25,8 @@ export function createApp(repos?: {
   sessions: SessionRepository;
   thoughts?: ThoughtRepository;
   changes?: ChangeRepository;
+  mailer?: Mailer;
+  resets?: PasswordResetRepository;
 }): express.Express {
   const r = repos ?? {
     users: new InMemoryUserRepository(),
@@ -30,6 +34,8 @@ export function createApp(repos?: {
   };
   const thoughts = repos?.thoughts ?? new InMemoryThoughtRepository();
   const changes = repos?.changes ?? new InMemoryChangeRepository();
+  const mailer = repos?.mailer;
+  const resets = repos?.resets;
   const app = express();
 
   app.set("trust proxy", true);
@@ -67,7 +73,7 @@ export function createApp(repos?: {
     res.json({ status: "ok", prefix: "/api/v1" });
   });
   app.use("/api/v1", api);
-  app.use("/api/v1/auth", createAuthRouter(r));
+  app.use("/api/v1/auth", createAuthRouter(r, { mailer, resets }));
   app.use("/api/v1/thoughts", createThoughtsRouter(thoughts, changes));
   app.use("/api/v1/sync", createSyncRouter(changes));
 

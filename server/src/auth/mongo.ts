@@ -34,6 +34,9 @@ export class MongoUserRepository implements UserRepository {
     await this.db.collection<UserRecord>("users").insertOne(record);
     return record;
   }
+  async updatePassword(id: string, passwordHash: string): Promise<void> {
+    await this.db.collection("users").updateOne({ id }, { $set: { passwordHash } });
+  }
 }
 
 export class MongoSessionRepository implements SessionRepository {

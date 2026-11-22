@@ -19,6 +19,8 @@ describe("rehydration", () => {
       logout: async () => {},
       listSessions: async () => [],
       revokeSession: async () => {},
+      requestPasswordReset: async () => {},
+      confirmPasswordReset: async () => {},
     };
     const store = new LocalBlurtStore(new InMemoryStorageBackend(), { authClient: client, keychain });
     await store.init();

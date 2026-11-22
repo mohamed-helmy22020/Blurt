@@ -18,6 +18,8 @@ export interface BlurtStore {
   getAccount?(): { id: string; email: string } | null;
   listSessions?(): Promise<SessionInfo[]>;
   revokeSession?(id: string): Promise<void>;
+  requestPasswordReset?(email: string): Promise<void>;
+  confirmPasswordReset?(email: string, code: string, password: string): Promise<void>;
 
   getPendingCount(): number;
 

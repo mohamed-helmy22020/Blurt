@@ -5,6 +5,7 @@ export interface UserRepository {
   findByEmail(email: string): Promise<UserRecord | null>;
   findById(id: string): Promise<UserRecord | null>;
   create(user: Omit<UserRecord, "id">): Promise<UserRecord>;
+  updatePassword(id: string, passwordHash: string): Promise<void>;
 }
 
 export interface SessionRepository {
@@ -27,6 +28,10 @@ export class InMemoryUserRepository implements UserRepository {
     const record: UserRecord = { id: randomUUID(), ...user };
     this.users.push(record);
     return record;
+  }
+  async updatePassword(id: string, passwordHash: string): Promise<void> {
+    const u = this.users.find((x) => x.id === id);
+    if (u) u.passwordHash = passwordHash;
   }
 }
 

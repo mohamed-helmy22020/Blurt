@@ -1,7 +1,7 @@
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, it, expect } from "vitest";
-import { CaptureBox, EmptyState, SettingsScreen, Stream } from "../src/index.js";
+import { CaptureBox, EmptyState, PasswordResetConfirmScreen, PasswordResetRequestScreen, SettingsScreen, Stream } from "../src/index.js";
 
 describe("ui smoke", () => {
   it("CaptureBox renders textarea and Save button", () => {
@@ -42,6 +42,36 @@ describe("ui smoke", () => {
     expect(html).toContain("Autostart");
     expect(html).toContain("Blurt Desktop");
     expect(html).toContain("Revoke");
+  });
+
+  it("PasswordResetRequestScreen renders email input and send code button", () => {
+    const html = renderToStaticMarkup(
+      React.createElement(PasswordResetRequestScreen, {
+        email: "a@b.com",
+        onEmailChange: () => {},
+        onSubmit: () => {},
+        onBack: () => {},
+        error: "bad",
+      }),
+    );
+    expect(html).toContain("a@b.com");
+    expect(html).toContain("Send code");
+    expect(html).toContain("bad");
+  });
+
+  it("PasswordResetConfirmScreen renders code, password, and reset button", () => {
+    const html = renderToStaticMarkup(
+      React.createElement(PasswordResetConfirmScreen, {
+        code: "123456",
+        onCodeChange: () => {},
+        password: "secret",
+        onPasswordChange: () => {},
+        onSubmit: () => {},
+        onBack: () => {},
+      }),
+    );
+    expect(html).toContain("123456");
+    expect(html).toContain("Reset password");
   });
 
   it("Stream renders supplied thought text with absolute time affordance", () => {

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { LocalBlurtStore, LocalStorageBackend, HttpAuthClient, TauriKeychain } from "@blurt/native";
 import type { Thought } from "@blurt/core";
-import { CaptureBox, EmptyState, SettingsScreen, Stream } from "@blurt/ui";
+import { CaptureBox, EmptyState, PasswordResetConfirmScreen, PasswordResetRequestScreen, SettingsScreen, Stream } from "@blurt/ui";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
@@ -27,6 +27,9 @@ export function App() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [resetMode, setResetMode] = useState<"none" | "request" | "confirm">("none");
+  const [resetCode, setResetCode] = useState("");
+  const [resetPassword, setResetPassword] = useState("");
   const [pendingDeletes, setPendingDeletes] = useState<Map<string, Thought>>(new Map());
   const [snapshotProgress, setSnapshotProgress] = useState<number | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -191,6 +194,48 @@ export function App() {
   }
 
   if (authState !== "signed-in") {
+    if (resetMode === "request") {
+      return (
+        <PasswordResetRequestScreen
+          email={email}
+          onEmailChange={setEmail}
+          onSubmit={async () => {
+            setError(null);
+            try {
+              await store.requestPasswordReset?.(email);
+              setResetMode("confirm");
+            } catch (e) {
+              setError(e instanceof Error ? e.message : "Request failed");
+            }
+          }}
+          onBack={() => setResetMode("none")}
+          error={error ?? undefined}
+        />
+      );
+    }
+    if (resetMode === "confirm") {
+      return (
+        <PasswordResetConfirmScreen
+          code={resetCode}
+          onCodeChange={setResetCode}
+          password={resetPassword}
+          onPasswordChange={setResetPassword}
+          onSubmit={async () => {
+            setError(null);
+            try {
+              await store.confirmPasswordReset?.(email, resetCode, resetPassword);
+              setResetMode("none");
+              setResetCode("");
+              setResetPassword("");
+            } catch (e) {
+              setError(e instanceof Error ? e.message : "Reset failed");
+            }
+          }}
+          onBack={() => setResetMode("none")}
+          error={error ?? undefined}
+        />
+      );
+    }
     return (
       <main style={{ padding: 24, fontFamily: "Schibsted Grotesk, sans-serif", maxWidth: 680 }}>
         <h1>Blurt</h1>
@@ -212,6 +257,9 @@ export function App() {
         </button>
         <button type="button" onClick={() => void handleAuth("register")}>
           Register
+        </button>
+        <button type="button" onClick={() => setResetMode("request")}>
+          Forgot password
         </button>
       </main>
     );

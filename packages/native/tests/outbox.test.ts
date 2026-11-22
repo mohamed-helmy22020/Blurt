@@ -54,6 +54,8 @@ describe("offline outbox", () => {
       logout: async () => {},
       listSessions: async () => [],
       revokeSession: async () => {},
+      requestPasswordReset: async () => {},
+      confirmPasswordReset: async () => {},
     };
 
     const store = new LocalBlurtStore(backend, {
