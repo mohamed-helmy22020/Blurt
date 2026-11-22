@@ -300,6 +300,8 @@ export function App() {
         onExport={(format) => void handleExport(format)}
         onDeleteAccount={(password) => void handleDeleteAccount(password)}
         deleteError={deleteError}
+        privacyHref="/privacy-policy.html"
+        termsHref="/terms.html"
       />
     );
   }

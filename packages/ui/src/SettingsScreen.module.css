@@ -35,3 +35,12 @@
 .error {
   color: var(--blurt-error);
 }
+.links {
+  margin-top: 24px;
+}
+.link {
+  color: var(--blurt-ink-blue);
+}
+.sep {
+  color: var(--blurt-muted);
+}

@@ -22,6 +22,8 @@ export type SettingsScreenProps = {
   onExport?: (format: "json" | "markdown" | "text") => void;
   onDeleteAccount?: (password: string) => void | Promise<void>;
   deleteError?: string | null | undefined;
+  privacyHref?: string;
+  termsHref?: string;
 };
 
 export function SettingsScreen({
@@ -36,6 +38,8 @@ export function SettingsScreen({
   onExport,
   onDeleteAccount,
   deleteError,
+  privacyHref,
+  termsHref,
 }: SettingsScreenProps) {
   const [deletePassword, setDeletePassword] = useState("");
   const handleDeleteAccount = () => {
@@ -102,6 +106,13 @@ export function SettingsScreen({
             Delete account
           </button>
         </section>
+      ) : null}
+      {(privacyHref || termsHref) ? (
+        <nav className={styles.links}>
+          {privacyHref ? <a className={styles.link} href={privacyHref}>Privacy policy</a> : null}
+          {privacyHref && termsHref ? <span className={styles.sep} aria-hidden="true"> · </span> : null}
+          {termsHref ? <a className={styles.link} href={termsHref}>Terms</a> : null}
+        </nav>
       ) : null}
       <button type="button" onClick={onBack}>
         Back

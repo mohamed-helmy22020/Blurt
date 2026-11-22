@@ -64,6 +64,28 @@ describe("ui smoke", () => {
     expect(html).toContain("Confirm with your password");
   });
 
+  it("SettingsScreen renders privacy and terms links when provided", () => {
+    const html = renderToStaticMarkup(
+      React.createElement(SettingsScreen, {
+        accountEmail: "a@b.com",
+        sessions: [],
+        autostart: false,
+        onAutostartChange: () => {},
+        shortcut: "Super+Shift+Space",
+        version: "0.1.0",
+        onRevoke: () => {},
+        onBack: () => {},
+        onDeleteAccount: () => {},
+        privacyHref: "https://example.com/privacy",
+        termsHref: "https://example.com/terms",
+      }),
+    );
+    expect(html).toContain("Privacy policy");
+    expect(html).toContain("https://example.com/privacy");
+    expect(html).toContain("Terms");
+    expect(html).toContain("https://example.com/terms");
+  });
+
   it("SettingsScreen renders delete account error from failed re-auth", () => {
     const html = renderToStaticMarkup(
       React.createElement(SettingsScreen, {
