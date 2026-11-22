@@ -12,6 +12,17 @@ describe("offline outbox", () => {
     expect(items).toHaveLength(1);
   });
 
+  it("includes unsynced outbox thoughts in export", async () => {
+    const store = new LocalBlurtStore(new InMemoryStorageBackend());
+    const thought = await store.saveThought("pending thought", "k1");
+    expect(thought.savedLocally).toBe(true);
+    const json = await store.exportAll("json");
+    const parsed = JSON.parse(json) as Array<{ id: string; text: string; createdAt: string }>;
+    expect(parsed.some((t) => t.id === thought.id && t.text === "pending thought")).toBe(true);
+    const md = await store.exportAll("markdown");
+    expect(md).toContain("pending thought");
+  });
+
   it("includes outbox thoughts in search", async () => {
     const store = new LocalBlurtStore(new InMemoryStorageBackend());
     await store.saveThought("pending thought", "k1");

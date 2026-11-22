@@ -19,6 +19,7 @@ export type SettingsScreenProps = {
   version: string;
   onRevoke: (id: string) => void;
   onBack: () => void;
+  onExport?: (format: "json" | "markdown" | "text") => void;
 };
 
 export function SettingsScreen({
@@ -30,6 +31,7 @@ export function SettingsScreen({
   version,
   onRevoke,
   onBack,
+  onExport,
 }: SettingsScreenProps) {
   return (
     <div className={styles.wrap}>
@@ -57,6 +59,19 @@ export function SettingsScreen({
           </li>
         ))}
       </ul>
+      {onExport ? (
+        <div className={styles.row}>
+          <button type="button" onClick={() => onExport("json")}>
+            Export JSON
+          </button>
+          <button type="button" onClick={() => onExport("markdown")}>
+            Export Markdown
+          </button>
+          <button type="button" onClick={() => onExport("text")}>
+            Export Text
+          </button>
+        </div>
+      ) : null}
       <button type="button" onClick={onBack}>
         Back
       </button>

@@ -1,4 +1,5 @@
 import type { AuthState, BlurtStore, ExportFormat, ListResult, SessionInfo, Thought, User } from "@blurt/core";
+import { formatThoughtsChronologically } from "@blurt/core";
 import { InMemoryKeychain, InMemoryStorageBackend, type Keychain, type OutboxItem, type StorageBackend } from "./storage.js";
 import type { AuthClient } from "./auth.js";
 
@@ -374,9 +375,23 @@ export class LocalBlurtStore implements BlurtStore {
   }
 
   async exportAll(format: ExportFormat): Promise<string> {
-    if (format === "json") return JSON.stringify(this.thoughts, null, 2);
-    if (format === "markdown") return this.thoughts.map((t) => t.text).join("\n\n");
-    return this.thoughts.map((t) => t.text).join("\n");
+    const all = [...this.thoughts];
+    const seen = new Set(all.map((t) => t.id));
+    for (const item of this.outbox) {
+      if (!seen.has(item.thought.id)) {
+        seen.add(item.thought.id);
+        all.push(item.thought);
+      }
+    }
+    if (format === "json") {
+      return JSON.stringify(
+        all.map((t) => ({ id: t.id, text: t.text, createdAt: t.createdAt, receivedAt: t.receivedAt })),
+        null,
+        2,
+      );
+    }
+    const separator = format === "markdown" ? "\n\n" : "\n";
+    return formatThoughtsChronologically(all, separator);
   }
 
   async deleteAccount(password: string): Promise<void> {

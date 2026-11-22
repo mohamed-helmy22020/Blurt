@@ -6,6 +6,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getVersion } from "@tauri-apps/api/app";
+import { save } from "@tauri-apps/plugin-dialog";
 
 const store = new LocalBlurtStore(new LocalStorageBackend("blurt.thoughts"), {
   authClient: new HttpAuthClient("http://localhost:3000"),
@@ -166,6 +167,13 @@ export function App() {
     });
   };
 
+  const handleExport = async (format: "json" | "markdown" | "text") => {
+    const content = await store.exportAll(format);
+    const path = await save({ defaultPath: `blurt-export.${format === "json" ? "json" : format === "markdown" ? "md" : "txt"}` });
+    if (!path) return;
+    await invoke("write_file", { path, content });
+  };
+
   const handleCopy = async (thought: Thought) => {
     try {
       await navigator.clipboard.writeText(thought.text);
@@ -226,6 +234,7 @@ export function App() {
           setSessions((prev) => prev.filter((x) => x.id !== id));
         }}
         onBack={() => setSettingsOpen(false)}
+        onExport={(format) => void handleExport(format)}
       />
     );
   }

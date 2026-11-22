@@ -49,6 +49,11 @@ fn hide_capture_window(app: tauri::AppHandle) {
 }
 
 #[tauri::command]
+fn write_file(path: String, content: String) -> Result<(), String> {
+    std::fs::write(path, content).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
 fn autostart_enabled(app: tauri::AppHandle) -> bool {
     use tauri_plugin_autostart::ManagerExt;
     app.autolaunch().is_enabled().unwrap_or(false)
@@ -76,13 +81,15 @@ pub fn run() {
             Some(vec![]),
         ))
         .plugin(tauri_plugin_window_state::Builder::default().build())
+        .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
             get_secret,
             set_secret,
             show_capture_window,
             hide_capture_window,
             autostart_enabled,
-            autostart_set
+            autostart_set,
+            write_file
         ])
         .setup(|app| {
             // Tray

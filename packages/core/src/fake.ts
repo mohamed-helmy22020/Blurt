@@ -1,5 +1,6 @@
 import type { AuthState, ExportFormat, ListResult, Thought, User } from "./types.js";
 import { searchThoughts } from "./search.js";
+import { formatThoughtsChronologically } from "./export.js";
 import type { BlurtStore } from "./store.js";
 
 export class InMemoryBlurtStore implements BlurtStore {
@@ -94,9 +95,20 @@ export class InMemoryBlurtStore implements BlurtStore {
   }
 
   async exportAll(format: ExportFormat): Promise<string> {
-    if (format === "json") return JSON.stringify(this.thoughts, null, 2);
-    if (format === "markdown") return this.thoughts.map((t) => t.text).join("\n\n");
-    return this.thoughts.map((t) => t.text).join("\n");
+    if (format === "json") {
+      return JSON.stringify(
+        this.thoughts.map((t) => ({
+          id: t.id,
+          text: t.text,
+          createdAt: t.createdAt,
+          ...(t.receivedAt ? { receivedAt: t.receivedAt } : {}),
+        })),
+        null,
+        2,
+      );
+    }
+    const separator = format === "markdown" ? "\n\n" : "\n";
+    return formatThoughtsChronologically(this.thoughts, separator);
   }
 
   async deleteAccount(password: string): Promise<void> {

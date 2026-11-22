@@ -111,7 +111,44 @@ export function contractTests(
       await store.register("a@b.com", "password123456");
       await store.saveThought("x", "u1");
       const out = await store.exportAll("json");
-      expect(out).toContain("x");
+      const parsed = JSON.parse(out) as Array<{ id: string; text: string; createdAt: string; receivedAt?: string }>;
+      expect(Array.isArray(parsed)).toBe(true);
+      expect(parsed).toHaveLength(1);
+      const item = parsed[0]!;
+      expect(typeof item.id).toBe("string");
+      expect(item.text).toBe("x");
+      expect(typeof item.createdAt).toBe("string");
+      if (item.receivedAt !== undefined) expect(typeof item.receivedAt).toBe("string");
+    });
+
+    it("exports json with all thoughts", async () => {
+      await store.register("a@b.com", "password123456");
+      await store.saveThought("first", "u1");
+      await store.saveThought("second", "u2");
+      const out = await store.exportAll("json");
+      const parsed = JSON.parse(out) as Array<{ id: string; text: string }>;
+      expect(parsed).toHaveLength(2);
+      const texts = parsed.map((t) => t.text);
+      expect(texts).toContain("first");
+      expect(texts).toContain("second");
+    });
+
+    it("exports markdown in chronological order", async () => {
+      await store.register("a@b.com", "password123456");
+      await store.saveThought("first", "u1");
+      await new Promise((r) => setTimeout(r, 2));
+      await store.saveThought("second", "u2");
+      const out = await store.exportAll("markdown");
+      expect(out.indexOf("first")).toBeLessThan(out.indexOf("second"));
+    });
+
+    it("exports plain text in chronological order", async () => {
+      await store.register("a@b.com", "password123456");
+      await store.saveThought("first", "u1");
+      await new Promise((r) => setTimeout(r, 2));
+      await store.saveThought("second", "u2");
+      const out = await store.exportAll("text");
+      expect(out.indexOf("first")).toBeLessThan(out.indexOf("second"));
     });
 
     it("deletes account with reauth", async () => {
