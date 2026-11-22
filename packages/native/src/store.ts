@@ -12,14 +12,16 @@ export class LocalBlurtStore implements BlurtStore {
   private authClient: AuthClient | undefined;
   private keychain: Keychain;
   private accessToken: string | null = null;
+  private baseUrl: string | undefined;
 
   constructor(
     backend: StorageBackend = new InMemoryStorageBackend(),
-    options?: { authClient?: AuthClient; keychain?: Keychain },
+    options?: { authClient?: AuthClient; keychain?: Keychain; baseUrl?: string },
   ) {
     this.backend = backend;
     this.authClient = options?.authClient;
     this.keychain = options?.keychain ?? new InMemoryKeychain();
+    this.baseUrl = options?.baseUrl;
     this.migrate();
     this.thoughts = this.backend.loadThoughts();
   }
@@ -136,12 +138,29 @@ export class LocalBlurtStore implements BlurtStore {
       createdAt: new Date().toISOString(),
       idempotencyKey,
     };
+    if (this.accessToken && this.baseUrl) {
+      const res = await fetch(`${this.baseUrl}/api/v1/thoughts`, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          authorization: `Bearer ${this.accessToken}`,
+        },
+        body: JSON.stringify({ id: thought.id, text: thought.text, createdAt: thought.createdAt }),
+      });
+      if (!res.ok) throw new Error("failed to save thought");
+    }
     this.thoughts.unshift(thought);
     this.backend.saveThought(thought);
     return thought;
   }
 
   async deleteThought(id: string): Promise<void> {
+    if (this.accessToken && this.baseUrl) {
+      await fetch(`${this.baseUrl}/api/v1/thoughts/${id}`, {
+        method: "DELETE",
+        headers: { authorization: `Bearer ${this.accessToken}` },
+      });
+    }
     this.thoughts = this.thoughts.filter((t) => t.id !== id);
     this.backend.deleteThought(id);
   }
@@ -153,6 +172,29 @@ export class LocalBlurtStore implements BlurtStore {
 
   async sync(): Promise<void> {
     // no-op: local store is the source of truth for native clients
+  }
+
+  async downloadSnapshot(onProgress?: (done: number) => void): Promise<void> {
+    if (!this.accessToken || !this.baseUrl) return;
+    const collected: Thought[] = [];
+    let cursor: string | undefined;
+    let done = 0;
+    do {
+      const url = new URL(`${this.baseUrl}/api/v1/thoughts`);
+      url.searchParams.set("limit", "50");
+      if (cursor) url.searchParams.set("cursor", cursor);
+      const res = await fetch(url.toString(), {
+        headers: { authorization: `Bearer ${this.accessToken}` },
+      });
+      if (!res.ok) throw new Error("snapshot failed");
+      const data = (await res.json()) as { items: Thought[]; nextCursor?: string };
+      collected.push(...data.items);
+      done += data.items.length;
+      onProgress?.(done);
+      cursor = data.nextCursor;
+    } while (cursor);
+    this.thoughts = collected;
+    for (const t of collected) this.backend.saveThought(t);
   }
 
   async exportAll(format: ExportFormat): Promise<string> {

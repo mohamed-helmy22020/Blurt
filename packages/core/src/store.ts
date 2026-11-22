@@ -15,6 +15,8 @@ export interface BlurtStore {
 
   sync(): Promise<void>;
 
+  downloadSnapshot?(onProgress?: (done: number) => void): Promise<void>;
+
   exportAll(format: ExportFormat): Promise<string>;
   deleteAccount(password: string): Promise<void>;
 }

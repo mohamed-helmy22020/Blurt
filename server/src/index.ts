@@ -2,6 +2,7 @@ import { createApp } from "./app.js";
 import { env } from "./config/env.js";
 import { logger } from "./observability/logger.js";
 import { connectMongo, MongoUserRepository, MongoSessionRepository } from "./auth/mongo.js";
+import { MongoThoughtRepository } from "./thoughts/mongo.js";
 
 async function main() {
   let repos: Parameters<typeof createApp>[0] | undefined;
@@ -11,6 +12,7 @@ async function main() {
       repos = {
         users: new MongoUserRepository(db),
         sessions: new MongoSessionRepository(db),
+        thoughts: new MongoThoughtRepository(db),
       };
       logger.info("connected to mongodb");
     } catch (err) {

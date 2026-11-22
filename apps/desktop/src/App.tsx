@@ -6,6 +6,7 @@ import { CaptureBox, EmptyState, Stream } from "@blurt/ui";
 const store = new LocalBlurtStore(new LocalStorageBackend("blurt.thoughts"), {
   authClient: new HttpAuthClient("http://localhost:3000"),
   keychain: new TauriKeychain(),
+  baseUrl: "http://localhost:3000",
 });
 
 export function App() {
@@ -15,9 +16,18 @@ export function App() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pendingDeletes, setPendingDeletes] = useState<Map<string, Thought>>(new Map());
+  const [snapshotProgress, setSnapshotProgress] = useState<number | null>(null);
 
   useEffect(() => {
-    void store.init().then(() => setAuthState(store.getAuthState()));
+    void store.init().then(async () => {
+      setAuthState(store.getAuthState());
+      if (store.getAuthState() === "signed-in") {
+        setSnapshotProgress(0);
+        await store.downloadSnapshot?.((done) => setSnapshotProgress(done));
+        await refresh();
+        setSnapshotProgress(null);
+      }
+    });
     void store.listThoughts().then(({ items }) => setThoughts(items));
     const unsub = store.onAuthStateChange(setAuthState);
     return unsub;
@@ -34,6 +44,10 @@ export function App() {
       if (mode === "login") await store.login(email, password);
       else await store.register(email, password);
       setAuthState(store.getAuthState());
+      setSnapshotProgress(0);
+      await store.downloadSnapshot?.((done) => setSnapshotProgress(done));
+      await refresh();
+      setSnapshotProgress(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Authentication failed");
     }
@@ -115,6 +129,7 @@ export function App() {
         </button>
       </div>
       <CaptureBox onSave={handleSave} />
+      {snapshotProgress !== null ? <p>Downloading snapshot… {snapshotProgress} thoughts</p> : null}
       {pendingDeletes.size > 0 ? (
         <div style={{ marginTop: 8 }}>
           {Array.from(pendingDeletes.keys()).map((id) => (
