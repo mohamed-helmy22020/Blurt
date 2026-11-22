@@ -54,6 +54,7 @@ describe("offline outbox", () => {
       logout: async () => {},
       listSessions: async () => [],
       revokeSession: async () => {},
+      deleteAccount: async () => {},
       requestPasswordReset: async () => {},
       confirmPasswordReset: async () => {},
     };

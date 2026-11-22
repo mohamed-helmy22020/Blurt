@@ -6,6 +6,7 @@ export interface ChangeRepository {
   append(userId: string, type: ChangeRecord["type"], thoughtId: string, createdAt: string): Promise<ChangeRecord>;
   listSince(userId: string, since: number): Promise<{ changes: ChangeRecord[]; seq: number; expired: boolean }>;
   getSeq(userId: string): Promise<number>;
+  deleteByUser(userId: string): Promise<void>;
 }
 
 export class InMemoryChangeRepository implements ChangeRepository {
@@ -41,5 +42,9 @@ export class InMemoryChangeRepository implements ChangeRepository {
 
   async getSeq(userId: string): Promise<number> {
     return this.seqs.get(userId) ?? 0;
+  }
+  async deleteByUser(userId: string): Promise<void> {
+    this.changes.delete(userId);
+    this.seqs.delete(userId);
   }
 }

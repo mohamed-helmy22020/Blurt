@@ -6,6 +6,7 @@ export interface UserRepository {
   findById(id: string): Promise<UserRecord | null>;
   create(user: Omit<UserRecord, "id">): Promise<UserRecord>;
   updatePassword(id: string, passwordHash: string): Promise<void>;
+  delete(id: string): Promise<void>;
 }
 
 export interface SessionRepository {
@@ -14,6 +15,7 @@ export interface SessionRepository {
   revoke(id: string, reason?: "rotation" | "revoked"): Promise<void>;
   revokeFamily(familyId: string): Promise<void>;
   listByUser(userId: string): Promise<SessionRecord[]>;
+  deleteByUser(userId: string): Promise<void>;
 }
 
 export class InMemoryUserRepository implements UserRepository {
@@ -32,6 +34,9 @@ export class InMemoryUserRepository implements UserRepository {
   async updatePassword(id: string, passwordHash: string): Promise<void> {
     const u = this.users.find((x) => x.id === id);
     if (u) u.passwordHash = passwordHash;
+  }
+  async delete(id: string): Promise<void> {
+    this.users = this.users.filter((u) => u.id !== id);
   }
 }
 
@@ -59,5 +64,8 @@ export class InMemorySessionRepository implements SessionRepository {
   }
   async listByUser(userId: string): Promise<SessionRecord[]> {
     return this.sessions.filter((s) => s.userId === userId);
+  }
+  async deleteByUser(userId: string): Promise<void> {
+    this.sessions = this.sessions.filter((s) => s.userId !== userId);
   }
 }

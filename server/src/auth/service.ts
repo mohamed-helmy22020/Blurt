@@ -3,6 +3,9 @@ import jwt from "jsonwebtoken";
 import { randomBytes, createHash } from "node:crypto";
 import { env } from "../config/env.js";
 import type { UserRepository, SessionRepository } from "./repositories.js";
+import type { PasswordResetRepository } from "./password-reset.js";
+import type { ThoughtRepository } from "../thoughts/repositories.js";
+import type { ChangeRepository } from "../sync/repository.js";
 import type { SessionRecord, UserRecord } from "./types.js";
 
 const ACCESS_TTL = "15m";
@@ -15,10 +18,17 @@ export type AuthResult = {
   user: { id: string; email: string };
 };
 
+export type AuthServiceOptions = {
+  thoughts?: ThoughtRepository | undefined;
+  changes?: ChangeRepository | undefined;
+  resets?: PasswordResetRepository | undefined;
+};
+
 export class AuthService {
   constructor(
     private readonly users: UserRepository,
     private readonly sessions: SessionRepository,
+    private readonly options: AuthServiceOptions = {},
   ) {}
 
   async register(email: string, password: string, userAgent?: string): Promise<AuthResult> {
@@ -96,6 +106,18 @@ export class AuthService {
     const hash = hashToken(refreshToken);
     const session = await this.sessions.findByTokenHash(hash);
     if (session) await this.sessions.revoke(session.id, "revoked");
+  }
+
+  async deleteAccount(userId: string, password: string): Promise<void> {
+    const user = await this.users.findById(userId);
+    if (!user) throw new AuthError("invalid_credentials", "Invalid email or password");
+    const ok = await argon2.verify(user.passwordHash, password);
+    if (!ok) throw new AuthError("invalid_credentials", "Invalid email or password");
+    if (this.options.thoughts) await this.options.thoughts.deleteByUser(userId);
+    if (this.options.changes) await this.options.changes.deleteByUser(userId);
+    await this.sessions.deleteByUser(userId);
+    if (this.options.resets) await this.options.resets.deleteByUser(userId);
+    await this.users.delete(userId);
   }
 
   private async createSession(user: UserRecord, userAgent?: string): Promise<AuthResult> {

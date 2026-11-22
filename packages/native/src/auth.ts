@@ -13,6 +13,7 @@ export interface AuthClient {
   logout(refreshToken: string): Promise<void>;
   listSessions(accessToken: string): Promise<SessionInfo[]>;
   revokeSession(accessToken: string, id: string): Promise<void>;
+  deleteAccount(accessToken: string, password: string): Promise<void>;
   requestPasswordReset(email: string): Promise<void>;
   confirmPasswordReset(email: string, code: string, password: string): Promise<void>;
 }
@@ -67,6 +68,18 @@ export class HttpAuthClient implements AuthClient {
       method: "DELETE",
       headers: { authorization: `Bearer ${accessToken}` },
     });
+  }
+
+  async deleteAccount(accessToken: string, password: string): Promise<void> {
+    const res = await fetch(`${this.baseUrl}/api/v1/auth/account`, {
+      method: "DELETE",
+      headers: { authorization: `Bearer ${accessToken}`, "content-type": "application/json" },
+      body: JSON.stringify({ password }),
+    });
+    if (!res.ok) {
+      const data = (await res.json().catch(() => ({}))) as { error?: { message?: string } };
+      throw new Error(data?.error?.message ?? `request failed: ${res.status}`);
+    }
   }
 
   async requestPasswordReset(email: string): Promise<void> {

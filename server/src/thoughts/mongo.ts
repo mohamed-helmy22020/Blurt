@@ -65,4 +65,7 @@ export class MongoThoughtRepository implements ThoughtRepository {
   async findById(userId: string, id: string): Promise<ThoughtRecord | null> {
     return (await this.db.collection<ThoughtRecord>("thoughts").findOne({ userId, id })) ?? null;
   }
+  async deleteByUser(userId: string): Promise<void> {
+    await this.db.collection<ThoughtRecord>("thoughts").deleteMany({ userId });
+  }
 }

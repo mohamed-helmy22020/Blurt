@@ -172,6 +172,15 @@ export class EncryptedSqliteBackend implements StorageBackend {
     }
   }
 
+  clear(): void {
+    this.db.exec("DELETE FROM thoughts");
+    this.db.exec("DELETE FROM outbox");
+    for (const id of this.thoughtCache.keys()) {
+      this.fts.prepare("DELETE FROM thoughts_fts WHERE id = ?").run(id);
+    }
+    this.thoughtCache.clear();
+  }
+
   searchThoughts(query: string, limit = 50): Thought[] {
     const normalized = query.normalize("NFC").toLowerCase();
     if (!normalized) {

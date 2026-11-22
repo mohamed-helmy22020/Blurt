@@ -73,7 +73,7 @@ export function createApp(repos?: {
     res.json({ status: "ok", prefix: "/api/v1" });
   });
   app.use("/api/v1", api);
-  app.use("/api/v1/auth", createAuthRouter(r, { mailer, resets }));
+  app.use("/api/v1/auth", createAuthRouter(r, { mailer, resets, thoughts, changes }));
   app.use("/api/v1/thoughts", createThoughtsRouter(thoughts, changes));
   app.use("/api/v1/sync", createSyncRouter(changes));
 

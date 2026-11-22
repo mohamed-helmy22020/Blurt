@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import styles from "./SettingsScreen.module.css";
 
 export type SessionView = {
@@ -20,6 +20,8 @@ export type SettingsScreenProps = {
   onRevoke: (id: string) => void;
   onBack: () => void;
   onExport?: (format: "json" | "markdown" | "text") => void;
+  onDeleteAccount?: (password: string) => void | Promise<void>;
+  deleteError?: string | null | undefined;
 };
 
 export function SettingsScreen({
@@ -32,7 +34,14 @@ export function SettingsScreen({
   onRevoke,
   onBack,
   onExport,
+  onDeleteAccount,
+  deleteError,
 }: SettingsScreenProps) {
+  const [deletePassword, setDeletePassword] = useState("");
+  const handleDeleteAccount = () => {
+    if (!onDeleteAccount) return;
+    void onDeleteAccount(deletePassword);
+  };
   return (
     <div className={styles.wrap}>
       <h1>Settings</h1>
@@ -71,6 +80,27 @@ export function SettingsScreen({
             Export Text
           </button>
         </div>
+      ) : null}
+      {onDeleteAccount ? (
+        <section className={styles.delete}>
+          <h2>Delete account</h2>
+          <p className={styles.row}>
+            This permanently deletes your account, thoughts, sessions, and local data. This cannot be undone.
+          </p>
+          <label className={styles.row}>
+            <span>Confirm with your password</span>
+            <input
+              type="password"
+              placeholder="Password"
+              value={deletePassword}
+              onChange={(e) => setDeletePassword(e.target.value)}
+            />
+          </label>
+          {deleteError ? <p className={styles.error}>{deleteError}</p> : null}
+          <button type="button" className={styles.danger} onClick={handleDeleteAccount}>
+            Delete account
+          </button>
+        </section>
       ) : null}
       <button type="button" onClick={onBack}>
         Back

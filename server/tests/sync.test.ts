@@ -87,6 +87,7 @@ describe("sync", () => {
       append: async () => ({ seq: 1, type: "thought.created", thoughtId: "x", createdAt: new Date().toISOString() }),
       listSince: async () => ({ changes: [], seq: 1, expired: true }),
       getSeq: async () => 1,
+      deleteByUser: async () => {},
     };
     const app = createApp({
       users: new InMemoryUserRepository(),

@@ -37,6 +37,9 @@ export class MongoUserRepository implements UserRepository {
   async updatePassword(id: string, passwordHash: string): Promise<void> {
     await this.db.collection("users").updateOne({ id }, { $set: { passwordHash } });
   }
+  async delete(id: string): Promise<void> {
+    await this.db.collection("users").deleteOne({ id });
+  }
 }
 
 export class MongoSessionRepository implements SessionRepository {
@@ -62,5 +65,8 @@ export class MongoSessionRepository implements SessionRepository {
   }
   async listByUser(userId: string): Promise<SessionRecord[]> {
     return (await this.db.collection<SessionRecord>("sessions").find({ userId }).toArray()) ?? [];
+  }
+  async deleteByUser(userId: string): Promise<void> {
+    await this.db.collection("sessions").deleteMany({ userId });
   }
 }

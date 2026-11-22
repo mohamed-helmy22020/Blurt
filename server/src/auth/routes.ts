@@ -8,6 +8,8 @@ import { ResetService } from "./reset-service.js";
 import type { Mailer } from "../mail/mailer.js";
 import { FakeMailer } from "../mail/mailer.js";
 import { requireAuth } from "./middleware.js";
+import type { ThoughtRepository } from "../thoughts/repositories.js";
+import type { ChangeRepository } from "../sync/repository.js";
 
 const registerSchema = z.object({
   email: z.string().email(),
@@ -27,12 +29,20 @@ const logoutSchema = z.object({
   refreshToken: z.string().min(1),
 });
 
+const deleteAccountSchema = z.object({
+  password: z.string().min(1),
+});
+
 export function createAuthRouter(
   repos: { users: UserRepository; sessions: SessionRepository },
-  options?: { mailer?: Mailer | undefined; resets?: PasswordResetRepository | undefined },
+  options?: { mailer?: Mailer | undefined; resets?: PasswordResetRepository | undefined; thoughts?: ThoughtRepository | undefined; changes?: ChangeRepository | undefined },
 ): Router {
   const router = Router();
-  const service = new AuthService(repos.users, repos.sessions);
+  const service = new AuthService(repos.users, repos.sessions, {
+    thoughts: options?.thoughts,
+    changes: options?.changes,
+    resets: options?.resets,
+  });
   const resets = options?.resets ?? new InMemoryPasswordResetRepository();
   const mailer = options?.mailer ?? new FakeMailer();
   const resetService = new ResetService(repos.users, repos.sessions, resets, mailer);
@@ -48,11 +58,13 @@ export function createAuthRouter(
 
   function accountRateLimit(req: Request, res: Response, next: () => void) {
     const email = (req.body?.email as string | undefined)?.trim().toLowerCase();
-    if (!email) return next();
+    // key by email when present (login/register/reset flows), otherwise by the
+    // authenticated user id (account deletion) or IP as a fallback.
+    const key = email ?? String((req as { userId?: string }).userId ?? req.ip ?? "unknown");
     const now = Date.now();
-    const entry = accountHits.get(email);
+    const entry = accountHits.get(key);
     if (!entry || entry.reset < now) {
-      accountHits.set(email, { count: 1, reset: now + 60 * 60 * 1000 });
+      accountHits.set(key, { count: 1, reset: now + 60 * 60 * 1000 });
       return next();
     }
     if (entry.count >= 10) {
@@ -127,6 +139,25 @@ export function createAuthRouter(
     }
     await service.logout(parsed.data.refreshToken);
     res.status(204).send();
+  });
+
+  router.delete("/account", ipLimiter, requireAuth, accountRateLimit, async (req, res) => {
+    const parsed = deleteAccountSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: { code: "validation_error", message: "Invalid input" } });
+      return;
+    }
+    try {
+      const userId = (req as { userId?: string }).userId!;
+      await service.deleteAccount(userId, parsed.data.password);
+      res.status(204).send();
+    } catch (err) {
+      if (err instanceof AuthError) {
+        res.status(401).json({ error: { code: err.code, message: err.message } });
+        return;
+      }
+      res.status(500).json({ error: { code: "internal_error", message: "Something went wrong" } });
+    }
   });
 
   router.get("/sessions", requireAuth, async (req, res) => {

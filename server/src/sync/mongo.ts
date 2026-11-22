@@ -48,4 +48,8 @@ export class MongoChangeRepository implements ChangeRepository {
     const doc = await this.db.collection<any>("counters").findOne({ _id: userId });
     return (doc as any)?.seq ?? 0;
   }
+  async deleteByUser(userId: string): Promise<void> {
+    await this.db.collection<any>("changes").deleteMany({ userId });
+    await this.db.collection<any>("counters").deleteOne({ _id: userId });
+  }
 }

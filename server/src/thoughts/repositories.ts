@@ -6,6 +6,7 @@ export interface ThoughtRepository {
   list(userId: string, cursor?: string, limit?: number): Promise<{ items: ThoughtRecord[]; nextCursor?: string }>;
   delete(userId: string, id: string): Promise<void>;
   findById(userId: string, id: string): Promise<ThoughtRecord | null>;
+  deleteByUser(userId: string): Promise<void>;
 }
 
 export class InMemoryThoughtRepository implements ThoughtRepository {
@@ -52,5 +53,8 @@ export class InMemoryThoughtRepository implements ThoughtRepository {
 
   async findById(userId: string, id: string): Promise<ThoughtRecord | null> {
     return this.items.find((t) => t.userId === userId && t.id === id) ?? null;
+  }
+  async deleteByUser(userId: string): Promise<void> {
+    this.items = this.items.filter((t) => t.userId !== userId);
   }
 }

@@ -40,6 +40,7 @@ export function App() {
   const [sessions, setSessions] = useState<Array<{ id: string; userAgent: string; createdAt: string; expiresAt: string; revokedAt?: string; lastUsedAt: string }>>([]);
   const [autostart, setAutostart] = useState(false);
   const [version, setVersion] = useState("");
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   useEffect(() => {
     const timer = window.setTimeout(() => setDebouncedQuery(searchQuery), 200);
@@ -177,6 +178,16 @@ export function App() {
     await invoke("write_file", { path, content });
   };
 
+  const handleDeleteAccount = async (password: string) => {
+    setError(null);
+    setDeleteError(null);
+    try {
+      await store.deleteAccount(password);
+    } catch (e) {
+      setDeleteError(e instanceof Error ? e.message : "Delete failed");
+    }
+  };
+
   const handleCopy = async (thought: Thought) => {
     try {
       await navigator.clipboard.writeText(thought.text);
@@ -283,6 +294,8 @@ export function App() {
         }}
         onBack={() => setSettingsOpen(false)}
         onExport={(format) => void handleExport(format)}
+        onDeleteAccount={(password) => void handleDeleteAccount(password)}
+        deleteError={deleteError}
       />
     );
   }

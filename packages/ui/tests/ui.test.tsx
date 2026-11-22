@@ -44,6 +44,44 @@ describe("ui smoke", () => {
     expect(html).toContain("Revoke");
   });
 
+  it("SettingsScreen renders delete account section with password and confirm action", () => {
+    const html = renderToStaticMarkup(
+      React.createElement(SettingsScreen, {
+        accountEmail: "a@b.com",
+        sessions: [],
+        autostart: false,
+        onAutostartChange: () => {},
+        shortcut: "Super+Shift+Space",
+        version: "0.1.0",
+        onRevoke: () => {},
+        onBack: () => {},
+        onDeleteAccount: () => {},
+      }),
+    );
+    expect(html).toContain("Delete account");
+    expect(html).toContain("This permanently deletes your account");
+    expect(html).toContain('type="password"');
+    expect(html).toContain("Confirm with your password");
+  });
+
+  it("SettingsScreen renders delete account error from failed re-auth", () => {
+    const html = renderToStaticMarkup(
+      React.createElement(SettingsScreen, {
+        accountEmail: "a@b.com",
+        sessions: [],
+        autostart: false,
+        onAutostartChange: () => {},
+        shortcut: "Super+Shift+Space",
+        version: "0.1.0",
+        onRevoke: () => {},
+        onBack: () => {},
+        onDeleteAccount: () => {},
+        deleteError: "Invalid email or password",
+      }),
+    );
+    expect(html).toContain("Invalid email or password");
+  });
+
   it("PasswordResetRequestScreen renders email input and send code button", () => {
     const html = renderToStaticMarkup(
       React.createElement(PasswordResetRequestScreen, {

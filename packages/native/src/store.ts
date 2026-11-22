@@ -406,14 +406,27 @@ export class LocalBlurtStore implements BlurtStore {
 
   async deleteAccount(password: string): Promise<void> {
     if (!this.currentUser) throw new Error("not signed in");
-    const user = this.users.get(this.currentUser.email);
-    if (!user || user.password !== password) throw new Error("invalid credentials");
-    this.users.delete(this.currentUser.email);
+    const localUser = this.users.get(this.currentUser.email);
+    const localPasswordOk = !!localUser && localUser.password === password;
+    if (this.authClient && this.accessToken) {
+      // server re-authenticates with the current password via Argon2id and cascades
+      await this.authClient.deleteAccount(this.accessToken, password);
+    } else if (!localPasswordOk) {
+      throw new Error("invalid credentials");
+    }
+    // wipe local state back to signed-out
+    this.users.clear();
     this.thoughts = [];
-    // clear backend
-    for (const t of this.backend.loadThoughts()) this.backend.deleteThought(t.id);
+    this.outbox = [];
     this.currentUser = null;
+    this.accessToken = null;
+    this.lastSeq = 0;
     this.setAuthState("signed-out");
+    // wipe local backend storage (thoughts + outbox)
+    this.backend.clear();
+    // clear stored secrets
+    await this.keychain.setSecret("blurt", "refresh-token", "");
+    await this.keychain.setSecret("blurt", "last-seq", "");
   }
 }
 

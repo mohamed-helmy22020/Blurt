@@ -15,6 +15,7 @@ export interface PasswordResetRepository {
   findActive(userId: string): Promise<ResetRecord | null>;
   incrementAttempts(id: string): Promise<void>;
   markUsed(id: string): Promise<void>;
+  deleteByUser(userId: string): Promise<void>;
 }
 
 export class InMemoryPasswordResetRepository implements PasswordResetRepository {
@@ -43,6 +44,9 @@ export class InMemoryPasswordResetRepository implements PasswordResetRepository 
   async markUsed(id: string): Promise<void> {
     const r = this.records.find((x) => x.id === id);
     if (r) r.usedAt = new Date().toISOString();
+  }
+  async deleteByUser(userId: string): Promise<void> {
+    this.records = this.records.filter((r) => r.userId !== userId);
   }
 }
 
