@@ -17,6 +17,40 @@ export function App() {
   const [error, setError] = useState<string | null>(null);
   const [pendingDeletes, setPendingDeletes] = useState<Map<string, Thought>>(new Map());
   const [snapshotProgress, setSnapshotProgress] = useState<number | null>(null);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [debouncedQuery, setDebouncedQuery] = useState("");
+  const [searchResults, setSearchResults] = useState<Thought[] | null>(null);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebouncedQuery(searchQuery), 200);
+    return () => window.clearTimeout(timer);
+  }, [searchQuery]);
+
+  useEffect(() => {
+    if (!debouncedQuery) {
+      setSearchResults(null);
+      return;
+    }
+    void store.searchThoughts(debouncedQuery).then(setSearchResults);
+  }, [debouncedQuery]);
+
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "f") {
+        e.preventDefault();
+        setSearchOpen(true);
+      }
+      if (e.key === "Escape") {
+        setSearchOpen(false);
+        setSearchQuery("");
+        setDebouncedQuery("");
+        setSearchResults(null);
+      }
+    };
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  }, []);
 
   useEffect(() => {
     void store.init().then(async () => {
@@ -133,6 +167,16 @@ export function App() {
         </button>
       </div>
       <CaptureBox onSave={handleSave} />
+      {searchOpen ? (
+        <input
+          autoFocus
+          type="search"
+          placeholder="Search thoughts"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          style={{ width: "100%", marginTop: 8 }}
+        />
+      ) : null}
       {snapshotProgress !== null ? <p>Downloading snapshot… {snapshotProgress} thoughts</p> : null}
       {pendingDeletes.size > 0 ? (
         <div style={{ marginTop: 8 }}>
@@ -143,11 +187,11 @@ export function App() {
           ))}
         </div>
       ) : null}
-      {thoughts.length === 0 && pendingDeletes.size === 0 ? (
-        <EmptyState />
-      ) : (
-        <Stream thoughts={thoughts} onCopy={handleCopy} onDelete={handleDelete} />
-      )}
+      {(() => {
+        const list = searchResults ?? thoughts;
+        if (list.length === 0 && pendingDeletes.size === 0) return <EmptyState />;
+        return <Stream thoughts={list} onCopy={handleCopy} onDelete={handleDelete} />;
+      })()}
     </main>
   );
 }

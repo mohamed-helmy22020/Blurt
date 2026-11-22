@@ -3,6 +3,7 @@ import { DatabaseSync } from "node:sqlite";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import type { Thought } from "@blurt/core";
+import { searchThoughts as searchThoughtsHelper } from "@blurt/core";
 import type { Keychain, StorageBackend } from "./storage.js";
 import { InMemoryKeychain } from "./storage.js";
 
@@ -36,12 +37,22 @@ export class EncryptedSqliteBackend implements StorageBackend {
   private readonly db: DatabaseSync;
   private readonly key: Buffer;
   private version = 0;
+  // In-memory FTS5 index (trigram) over decrypted thoughts. The on-disk DB stores
+  // ciphertext only; this index lives in process memory, which already holds the
+  // decrypted corpus, so it does not weaken encryption-at-rest.
+  private readonly fts: DatabaseSync;
+  private readonly thoughtCache = new Map<string, Thought>();
 
   constructor(options: EncryptedSqliteBackendOptions) {
     this.key = options.key;
     mkdirSync(dirname(options.dbPath), { recursive: true });
     this.db = new DatabaseSync(options.dbPath);
     this.migrate();
+    this.fts = new DatabaseSync(":memory:");
+    this.fts.exec("CREATE VIRTUAL TABLE thoughts_fts USING fts5(id UNINDEXED, text, tokenize='trigram')");
+    for (const thought of this.loadThoughts()) {
+      this.indexThought(thought);
+    }
   }
 
   static async create(options: EncryptedSqliteBackendCreateOptions): Promise<EncryptedSqliteBackend> {
@@ -120,6 +131,19 @@ export class EncryptedSqliteBackend implements StorageBackend {
     return rows.map((r) => this.decrypt(r.payload));
   }
 
+  private indexThought(thought: Thought): void {
+    this.fts.prepare("DELETE FROM thoughts_fts WHERE id = ?").run(thought.id);
+    this.fts
+      .prepare("INSERT INTO thoughts_fts (id, text) VALUES (?, ?)")
+      .run(thought.id, thought.text.normalize("NFC").toLowerCase());
+    this.thoughtCache.set(thought.id, thought);
+  }
+
+  private deindexThought(id: string): void {
+    this.fts.prepare("DELETE FROM thoughts_fts WHERE id = ?").run(id);
+    this.thoughtCache.delete(id);
+  }
+
   saveThought(thought: Thought): void {
     const payload = this.encrypt(thought);
     this.db
@@ -127,10 +151,12 @@ export class EncryptedSqliteBackend implements StorageBackend {
         "INSERT INTO thoughts (id, created_at, payload) VALUES (?, ?, ?) ON CONFLICT(id) DO UPDATE SET created_at = excluded.created_at, payload = excluded.payload",
       )
       .run(thought.id, thought.createdAt, payload);
+    this.indexThought(thought);
   }
 
   deleteThought(id: string): void {
     this.db.prepare("DELETE FROM thoughts WHERE id = ?").run(id);
+    this.deindexThought(id);
   }
 
   loadOutbox(): import("./storage.js").OutboxItem[] {
@@ -146,8 +172,32 @@ export class EncryptedSqliteBackend implements StorageBackend {
     }
   }
 
+  searchThoughts(query: string, limit = 50): Thought[] {
+    const normalized = query.normalize("NFC").toLowerCase();
+    if (!normalized) {
+      return Array.from(this.thoughtCache.values()).slice(0, limit);
+    }
+    if (normalized.length >= 3) {
+      try {
+        const rows = this.fts
+          .prepare("SELECT id FROM thoughts_fts WHERE thoughts_fts MATCH ? LIMIT ?")
+          .all(normalized, limit) as Array<{ id: string }>;
+        const result: Thought[] = [];
+        for (const row of rows) {
+          const thought = this.thoughtCache.get(row.id);
+          if (thought) result.push(thought);
+        }
+        return result.slice(0, limit);
+      } catch {
+        // fall through to LIKE fallback
+      }
+    }
+    return searchThoughtsHelper(Array.from(this.thoughtCache.values()), query, limit);
+  }
+
   close(): void {
     this.db.close();
+    this.fts.close();
   }
 }
 

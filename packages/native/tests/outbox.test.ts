@@ -12,6 +12,13 @@ describe("offline outbox", () => {
     expect(items).toHaveLength(1);
   });
 
+  it("includes outbox thoughts in search", async () => {
+    const store = new LocalBlurtStore(new InMemoryStorageBackend());
+    await store.saveThought("pending thought", "k1");
+    const res = await store.searchThoughts("pending");
+    expect(res).toHaveLength(1);
+  });
+
   it("is idempotent on repeated idempotency key", async () => {
     const store = new LocalBlurtStore(new InMemoryStorageBackend());
     const a = await store.saveThought("hi", "k1");

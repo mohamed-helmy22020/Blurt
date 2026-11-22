@@ -189,8 +189,18 @@ export class LocalBlurtStore implements BlurtStore {
   }
 
   async searchThoughts(query: string): Promise<Thought[]> {
-    const needle = query.toLowerCase();
-    return this.thoughts.filter((t) => t.text.toLowerCase().includes(needle));
+    const persisted = this.backend.searchThoughts(query, 50);
+    const combined = [...persisted];
+    const seen = new Set(combined.map((t) => t.id));
+    for (const item of this.outbox) {
+      const t = item.thought;
+      if (seen.has(t.id)) continue;
+      if (t.text.normalize("NFC").toLowerCase().includes(query.normalize("NFC").toLowerCase())) {
+        seen.add(t.id);
+        combined.push(t);
+      }
+    }
+    return combined.slice(0, 50);
   }
 
   async sync(): Promise<void> {

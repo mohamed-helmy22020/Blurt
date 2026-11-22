@@ -1,3 +1,5 @@
+import { searchThoughts as searchThoughtsHelper } from "@blurt/core";
+
 export interface OutboxItem {
   id: string;
   thought: import("@blurt/core").Thought;
@@ -11,6 +13,7 @@ export interface StorageBackend {
   deleteThought(id: string): void;
   loadOutbox(): OutboxItem[];
   saveOutbox(items: OutboxItem[]): void;
+  searchThoughts(query: string, limit?: number): import("@blurt/core").Thought[];
 }
 
 export interface Keychain {
@@ -58,6 +61,9 @@ export class InMemoryStorageBackend implements StorageBackend {
   }
   saveOutbox(items: OutboxItem[]): void {
     this.outbox = [...items];
+  }
+  searchThoughts(query: string, limit = 50): import("@blurt/core").Thought[] {
+    return searchThoughtsHelper(this.thoughts, query, limit);
   }
 }
 
@@ -135,5 +141,8 @@ export class LocalStorageBackend implements StorageBackend {
   saveOutbox(items: OutboxItem[]): void {
     this.outbox = [...items];
     this.persist();
+  }
+  searchThoughts(query: string, limit = 50): import("@blurt/core").Thought[] {
+    return searchThoughtsHelper(this.thoughts, query, limit);
   }
 }

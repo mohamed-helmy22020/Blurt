@@ -1,4 +1,5 @@
 import type { AuthState, ExportFormat, ListResult, Thought, User } from "./types.js";
+import { searchThoughts } from "./search.js";
 import type { BlurtStore } from "./store.js";
 
 export class InMemoryBlurtStore implements BlurtStore {
@@ -81,8 +82,7 @@ export class InMemoryBlurtStore implements BlurtStore {
   }
 
   async searchThoughts(query: string): Promise<Thought[]> {
-    const needle = query.toLowerCase();
-    return this.thoughts.filter((t) => t.text.toLowerCase().includes(needle));
+    return searchThoughts(this.thoughts, query, 50);
   }
 
   async sync(): Promise<void> {

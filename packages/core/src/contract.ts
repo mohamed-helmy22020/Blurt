@@ -56,8 +56,31 @@ export function contractTests(
     it("searches case-insensitively", async () => {
       await store.register("a@b.com", "password123456");
       await store.saveThought("Hello World", "u1");
-      const res = await store.searchThoughts("hello");
+      const res = await store.searchThoughts("HELLO");
       expect(res).toHaveLength(1);
+    });
+
+    it("includes saved (possibly pending) thoughts in search", async () => {
+      await store.register("a@b.com", "password123456");
+      await store.saveThought("pending needle", "u1");
+      const res = await store.searchThoughts("needle");
+      expect(res).toHaveLength(1);
+    });
+
+    it("matches substrings inside words", async () => {
+      await store.register("a@b.com", "password123456");
+      await store.saveThought("the quick brown fox", "u1");
+      const res = await store.searchThoughts("uic");
+      expect(res).toHaveLength(1);
+    });
+
+    it("caps search results at 50", async () => {
+      await store.register("a@b.com", "password123456");
+      for (let i = 0; i < 60; i++) {
+        await store.saveThought(`item number ${i}`, `u${i}`);
+      }
+      const res = await store.searchThoughts("item");
+      expect(res.length).toBeLessThanOrEqual(50);
     });
 
     it("rejects invalid saves", async () => {
