@@ -29,8 +29,12 @@ export function App() {
       }
     });
     void store.listThoughts().then(({ items }) => setThoughts(items));
-    const unsub = store.onAuthStateChange(setAuthState);
-    return unsub;
+    const unsubAuth = store.onAuthStateChange(setAuthState);
+    const unsubChanges = store.subscribeToChanges?.(() => void refresh()) ?? (() => {});
+    return () => {
+      unsubAuth();
+      unsubChanges();
+    };
   }, []);
 
   const refresh = async () => {

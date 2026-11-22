@@ -14,6 +14,7 @@ export class LocalBlurtStore implements BlurtStore {
   private keychain: Keychain;
   private accessToken: string | null = null;
   private baseUrl: string | undefined;
+  private lastSeq = 0;
 
   constructor(
     backend: StorageBackend = new InMemoryStorageBackend(),
@@ -43,6 +44,8 @@ export class LocalBlurtStore implements BlurtStore {
       this.accessToken = tokens.accessToken;
       this.currentUser = tokens.user;
       this.setAuthState("signed-in");
+      const seq = await this.keychain.getSecret("blurt", "last-seq");
+      this.lastSeq = seq ? Number(seq) : 0;
     } catch {
       await this.keychain.setSecret("blurt", "refresh-token", "");
       this.setAuthState("signed-out");
@@ -191,7 +194,89 @@ export class LocalBlurtStore implements BlurtStore {
   }
 
   async sync(): Promise<void> {
-    // no-op: local store is the source of truth for native clients
+    if (!this.accessToken || !this.baseUrl) return;
+    const res = await fetch(`${this.baseUrl}/api/v1/sync/changes?since=${this.lastSeq}`, {
+      headers: { authorization: `Bearer ${this.accessToken}` },
+    });
+    if (res.status === 410) {
+      this.thoughts = [];
+      for (const t of this.backend.loadThoughts()) this.backend.deleteThought(t.id);
+      await this.downloadSnapshot();
+      return;
+    }
+    if (!res.ok) return;
+    const data = (await res.json()) as { changes: Array<{ seq: number; type: string; thoughtId: string; createdAt: string }>; seq: number };
+    for (const change of data.changes) await this.applyChange(change);
+    this.lastSeq = data.seq;
+    await this.keychain.setSecret("blurt", "last-seq", String(this.lastSeq));
+  }
+
+  private async applyChange(change: { seq: number; type: string; thoughtId: string; createdAt: string }): Promise<void> {
+    if (change.type === "thought.created") {
+      if (!this.thoughts.find((t) => t.id === change.thoughtId)) {
+        try {
+          const res = await fetch(`${this.baseUrl}/api/v1/thoughts/${change.thoughtId}`, {
+            headers: { authorization: `Bearer ${this.accessToken}` },
+          });
+          if (res.ok) {
+            const thought = (await res.json()) as Thought;
+            this.thoughts.unshift(thought);
+            this.backend.saveThought(thought);
+          }
+        } catch {
+          // ignore
+        }
+      }
+    } else if (change.type === "thought.deleted") {
+      this.thoughts = this.thoughts.filter((t) => t.id !== change.thoughtId);
+      this.backend.deleteThought(change.thoughtId);
+    }
+    if (change.seq > this.lastSeq) this.lastSeq = change.seq;
+  }
+
+  subscribeToChanges(handler?: (change: { seq: number; type: string; thoughtId: string; createdAt: string }) => void): () => void {
+    if (!this.accessToken || !this.baseUrl || typeof fetch === "undefined") {
+      return () => {};
+    }
+    const controller = new AbortController();
+    void (async () => {
+      try {
+        const res = await fetch(`${this.baseUrl}/api/v1/sync/events`, {
+          headers: { authorization: `Bearer ${this.accessToken}` },
+          signal: controller.signal,
+        });
+        if (!res.body) return;
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = "";
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const frames = buffer.split("\\n\\n");
+          buffer = frames.pop() ?? "";
+          for (const frame of frames) {
+            const dataLine = frame.split("\\n").find((l) => l.startsWith("data:"));
+            if (!dataLine) continue;
+            try {
+              const change = JSON.parse(dataLine.slice(5).trim()) as {
+                seq: number;
+                type: string;
+                thoughtId: string;
+                createdAt: string;
+              };
+              void this.applyChange(change);
+              handler?.(change);
+            } catch {
+              // ignore malformed frame
+            }
+          }
+        }
+      } catch {
+        // ignore; connection closed
+      }
+    })();
+    return () => controller.abort();
   }
 
   getPendingCount(): number {
@@ -251,14 +336,16 @@ export class LocalBlurtStore implements BlurtStore {
         headers: { authorization: `Bearer ${this.accessToken}` },
       });
       if (!res.ok) throw new Error("snapshot failed");
-      const data = (await res.json()) as { items: Thought[]; nextCursor?: string };
+      const data = (await res.json()) as { items: Thought[]; nextCursor?: string; seq?: number };
       collected.push(...data.items);
       done += data.items.length;
       onProgress?.(done);
+      if (typeof data.seq === "number") this.lastSeq = data.seq;
       cursor = data.nextCursor;
     } while (cursor);
     this.thoughts = collected;
     for (const t of collected) this.backend.saveThought(t);
+    await this.keychain.setSecret("blurt", "last-seq", String(this.lastSeq));
   }
 
   async exportAll(format: ExportFormat): Promise<string> {

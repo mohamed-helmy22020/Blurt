@@ -19,6 +19,8 @@ export interface BlurtStore {
 
   downloadSnapshot?(onProgress?: (done: number) => void): Promise<void>;
 
+  subscribeToChanges?(handler: (change: { seq: number; type: string; thoughtId: string; createdAt: string }) => void): () => void;
+
   exportAll(format: ExportFormat): Promise<string>;
   deleteAccount(password: string): Promise<void>;
 }
