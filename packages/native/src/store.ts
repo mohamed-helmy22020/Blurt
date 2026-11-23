@@ -16,15 +16,17 @@ export class LocalBlurtStore implements BlurtStore {
   private accessToken: string | null = null;
   private baseUrl: string | undefined;
   private lastSeq = 0;
+  private onThoughtsChange: (() => void) | undefined;
 
   constructor(
     backend: StorageBackend = new InMemoryStorageBackend(),
-    options?: { authClient?: AuthClient; keychain?: Keychain; baseUrl?: string },
+    options?: { authClient?: AuthClient; keychain?: Keychain; baseUrl?: string; onThoughtsChange?: () => void },
   ) {
     this.backend = backend;
     this.authClient = options?.authClient;
     this.keychain = options?.keychain ?? new InMemoryKeychain();
     this.baseUrl = options?.baseUrl;
+    this.onThoughtsChange = options?.onThoughtsChange;
     this.migrate();
     this.thoughts = this.backend.loadThoughts();
     this.outbox = this.backend.loadOutbox();
@@ -476,6 +478,7 @@ export class LocalBlurtStore implements BlurtStore {
     if (!this.accessToken || !this.baseUrl) return;
     this.outbox = this.backend.loadOutbox();
     const remaining: OutboxItem[] = [];
+    let uploaded = false;
     for (const item of this.outbox) {
       try {
         const res = await fetch(`${this.baseUrl}/api/v1/thoughts`, {
@@ -498,6 +501,7 @@ export class LocalBlurtStore implements BlurtStore {
             this.thoughts.unshift({ ...item.thought, savedLocally: false });
           }
           this.backend.deleteThought(item.thought.id);
+          uploaded = true;
         } else {
           remaining.push(item);
         }
@@ -507,6 +511,7 @@ export class LocalBlurtStore implements BlurtStore {
     }
     this.outbox = remaining;
     this.backend.saveOutbox(this.outbox);
+    if (uploaded) this.onThoughtsChange?.();
   }
 
   async downloadSnapshot(onProgress?: (done: number) => void): Promise<void> {
