@@ -55,6 +55,9 @@ export function SettingsScreen({
   };
   return (
     <div className={styles.wrap}>
+      <button type="button" onClick={onBack}>
+        Back
+      </button>
       <h1>Settings</h1>
       <p className={styles.row}>Account: {accountEmail ?? "signed out"}</p>
       <div className={styles.row}>
@@ -136,9 +139,6 @@ export function SettingsScreen({
           {termsHref ? <a className={styles.link} href={termsHref}>Terms</a> : null}
         </nav>
       ) : null}
-      <button type="button" onClick={onBack}>
-        Back
-      </button>
     </div>
   );
 }

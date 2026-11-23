@@ -37,6 +37,22 @@ export class LocalBlurtStore implements BlurtStore {
 
   async init(): Promise<void> {
     if (!this.authClient) return;
+    const existingAccess = await this.keychain.getSecret("blurt", "access-token");
+    const existingUserRaw = await this.keychain.getSecret("blurt", "user");
+    if (existingAccess && existingUserRaw) {
+      try {
+        this.accessToken = existingAccess;
+        this.currentUser = JSON.parse(existingUserRaw) as User;
+        this.setAuthState("signed-in");
+        const seq = await this.keychain.getSecret("blurt", "last-seq");
+        this.lastSeq = seq ? Number(seq) : 0;
+        void this.flushOutbox();
+        return;
+      } catch {
+        this.accessToken = null;
+        this.currentUser = null;
+      }
+    }
     const refresh = await this.keychain.getSecret("blurt", "refresh-token");
     if (!refresh) return;
     try {
@@ -44,15 +60,44 @@ export class LocalBlurtStore implements BlurtStore {
       // A login/register may have completed while we were refreshing; don't clobber it.
       if (this.accessToken) return;
       await this.keychain.setSecret("blurt", "refresh-token", tokens.refreshToken);
+      await this.keychain.setSecret("blurt", "access-token", tokens.accessToken);
+      await this.keychain.setSecret("blurt", "user", JSON.stringify(tokens.user));
       this.accessToken = tokens.accessToken;
       this.currentUser = tokens.user;
       this.setAuthState("signed-in");
       const seq = await this.keychain.getSecret("blurt", "last-seq");
       this.lastSeq = seq ? Number(seq) : 0;
+      void this.flushOutbox();
     } catch {
       // If a login/register won the race, keep its session.
       if (this.accessToken) return;
-      await this.keychain.setSecret("blurt", "refresh-token", "");
+      // Another window may have rotated the refresh token; retry once with latest.
+      const latest = await this.keychain.getSecret("blurt", "refresh-token");
+      if (latest && latest !== refresh) {
+        try {
+          const tokens = await this.authClient.refresh(latest);
+          if (this.accessToken) return;
+          await this.keychain.setSecret("blurt", "refresh-token", tokens.refreshToken);
+          await this.keychain.setSecret("blurt", "access-token", tokens.accessToken);
+          await this.keychain.setSecret("blurt", "user", JSON.stringify(tokens.user));
+          this.accessToken = tokens.accessToken;
+          this.currentUser = tokens.user;
+          this.setAuthState("signed-in");
+          const seq = await this.keychain.getSecret("blurt", "last-seq");
+          this.lastSeq = seq ? Number(seq) : 0;
+          void this.flushOutbox();
+          return;
+        } catch {
+          if (this.accessToken) return;
+        }
+      }
+      // Only clear if the token we tried is still the current one.
+      const current = await this.keychain.getSecret("blurt", "refresh-token");
+      if (!current || current === refresh || current === latest) {
+        await this.keychain.setSecret("blurt", "refresh-token", "");
+        await this.keychain.setSecret("blurt", "access-token", "");
+        await this.keychain.setSecret("blurt", "user", "");
+      }
       this.setAuthState("signed-out");
     }
   }
@@ -81,9 +126,12 @@ export class LocalBlurtStore implements BlurtStore {
     if (this.authClient) {
       const tokens = await this.authClient.register(email, password);
       await this.keychain.setSecret("blurt", "refresh-token", tokens.refreshToken);
+      await this.keychain.setSecret("blurt", "access-token", tokens.accessToken);
+      await this.keychain.setSecret("blurt", "user", JSON.stringify(tokens.user));
       this.accessToken = tokens.accessToken;
       this.currentUser = tokens.user;
       this.setAuthState("signed-in");
+      void this.flushOutbox();
       return tokens.user;
     }
     const normalized = email.trim().toLowerCase();
@@ -99,9 +147,12 @@ export class LocalBlurtStore implements BlurtStore {
     if (this.authClient) {
       const tokens = await this.authClient.login(email, password);
       await this.keychain.setSecret("blurt", "refresh-token", tokens.refreshToken);
+      await this.keychain.setSecret("blurt", "access-token", tokens.accessToken);
+      await this.keychain.setSecret("blurt", "user", JSON.stringify(tokens.user));
       this.accessToken = tokens.accessToken;
       this.currentUser = tokens.user;
       this.setAuthState("signed-in");
+      void this.flushOutbox();
       return tokens.user;
     }
     const normalized = email.trim().toLowerCase();
@@ -117,6 +168,8 @@ export class LocalBlurtStore implements BlurtStore {
       const refresh = await this.keychain.getSecret("blurt", "refresh-token");
       if (refresh) await this.authClient.logout(refresh);
       await this.keychain.setSecret("blurt", "refresh-token", "");
+      await this.keychain.setSecret("blurt", "access-token", "");
+      await this.keychain.setSecret("blurt", "user", "");
       this.accessToken = null;
       this.currentUser = null;
       this.setAuthState("signed-out");
@@ -353,11 +406,8 @@ export class LocalBlurtStore implements BlurtStore {
           }),
         });
         if (res.ok) {
-          const local = this.thoughts.find((t) => t.id === item.thought.id);
-          if (local) {
-            local.savedLocally = false;
-            this.backend.saveThought(local);
-          }
+          this.thoughts = this.thoughts.filter((t) => t.id !== item.thought.id);
+          this.backend.deleteThought(item.thought.id);
         } else {
           remaining.push(item);
         }
@@ -436,6 +486,8 @@ export class LocalBlurtStore implements BlurtStore {
     this.backend.clear();
     // clear stored secrets
     await this.keychain.setSecret("blurt", "refresh-token", "");
+    await this.keychain.setSecret("blurt", "access-token", "");
+    await this.keychain.setSecret("blurt", "user", "");
     await this.keychain.setSecret("blurt", "last-seq", "");
   }
 }
