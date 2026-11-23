@@ -133,7 +133,7 @@ export class LocalBlurtStore implements BlurtStore {
   async register(email: string, password: string): Promise<User> {
     if (this.authClient) {
       const tokens = await this.authClient.register(email, password);
-      const isDifferentUser = this.currentUser?.id !== tokens.user.id;
+      const isDifferentUser = this.currentUser !== null && this.currentUser.id !== tokens.user.id;
       if (isDifferentUser) await this.clearLocalData();
       await this.keychain.setSecret("blurt", "refresh-token", tokens.refreshToken);
       await this.keychain.setSecret("blurt", "access-token", tokens.accessToken);
@@ -141,6 +141,8 @@ export class LocalBlurtStore implements BlurtStore {
       this.accessToken = tokens.accessToken;
       this.currentUser = tokens.user;
       this.setAuthState("signed-in");
+      this.outbox = this.backend.loadOutbox();
+      void this.flushOutbox();
       return tokens.user;
     }
     const normalized = email.trim().toLowerCase();
@@ -155,7 +157,7 @@ export class LocalBlurtStore implements BlurtStore {
   async login(email: string, password: string): Promise<User> {
     if (this.authClient) {
       const tokens = await this.authClient.login(email, password);
-      const isDifferentUser = this.currentUser?.id !== tokens.user.id;
+      const isDifferentUser = this.currentUser !== null && this.currentUser.id !== tokens.user.id;
       if (isDifferentUser) await this.clearLocalData();
       await this.keychain.setSecret("blurt", "refresh-token", tokens.refreshToken);
       await this.keychain.setSecret("blurt", "access-token", tokens.accessToken);
@@ -163,6 +165,8 @@ export class LocalBlurtStore implements BlurtStore {
       this.accessToken = tokens.accessToken;
       this.currentUser = tokens.user;
       this.setAuthState("signed-in");
+      this.outbox = this.backend.loadOutbox();
+      void this.flushOutbox();
       return tokens.user;
     }
     const normalized = email.trim().toLowerCase();
@@ -470,6 +474,7 @@ export class LocalBlurtStore implements BlurtStore {
       }
     }
     if (!this.accessToken || !this.baseUrl) return;
+    this.outbox = this.backend.loadOutbox();
     const remaining: OutboxItem[] = [];
     for (const item of this.outbox) {
       try {
@@ -486,7 +491,12 @@ export class LocalBlurtStore implements BlurtStore {
           }),
         });
         if (res.ok) {
-          this.thoughts = this.thoughts.filter((t) => t.id !== item.thought.id);
+          const existing = this.thoughts.find((t) => t.id === item.thought.id);
+          if (existing) {
+            existing.savedLocally = false;
+          } else {
+            this.thoughts.unshift({ ...item.thought, savedLocally: false });
+          }
           this.backend.deleteThought(item.thought.id);
         } else {
           remaining.push(item);

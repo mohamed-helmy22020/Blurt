@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { CaptureBox, EmptyState, SettingsScreen, Stream } from "@blurt/ui";
 import type { Thought } from "@blurt/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import { invoke } from "@tauri-apps/api/core";
 import { AppHeader } from "./components/AppHeader.js";
 import { AuthScreen } from "./components/AuthScreen.js";
 import { PasswordResetFlow } from "./components/PasswordResetFlow.js";
@@ -53,7 +54,7 @@ export function App() {
             type="button"
             className={styles.captureClose}
             aria-label="Close"
-            onClick={() => void getCurrentWindow().hide()}
+            onClick={() => void invoke("hide_capture_window")}
           >
             ×
           </button>

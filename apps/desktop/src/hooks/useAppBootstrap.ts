@@ -41,6 +41,7 @@ export function useAppBootstrap() {
       unlistenThoughts = fn;
     });
     void listen("capture-shown", () => {
+      void store.flushOutbox?.();
       window.setTimeout(() => {
         document.querySelector("textarea")?.focus();
       }, 50);
