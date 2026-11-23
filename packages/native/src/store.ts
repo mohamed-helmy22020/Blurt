@@ -16,15 +16,17 @@ export class LocalBlurtStore implements BlurtStore {
   private accessToken: string | null = null;
   private baseUrl: string | undefined;
   private lastSeq = 0;
+  private onThoughtsChange: (() => void) | undefined;
 
   constructor(
     backend: StorageBackend = new InMemoryStorageBackend(),
-    options?: { authClient?: AuthClient; keychain?: Keychain; baseUrl?: string },
+    options?: { authClient?: AuthClient; keychain?: Keychain; baseUrl?: string; onThoughtsChange?: () => void },
   ) {
     this.backend = backend;
     this.authClient = options?.authClient;
     this.keychain = options?.keychain ?? new InMemoryKeychain();
     this.baseUrl = options?.baseUrl;
+    this.onThoughtsChange = options?.onThoughtsChange;
     this.migrate();
     this.thoughts = this.backend.loadThoughts();
     this.outbox = this.backend.loadOutbox();
@@ -43,6 +45,19 @@ export class LocalBlurtStore implements BlurtStore {
       try {
         this.accessToken = existingAccess;
         this.currentUser = JSON.parse(existingUserRaw) as User;
+        if (this.baseUrl) {
+          try {
+            const res = await fetch(`${this.baseUrl}/api/v1/auth/sessions`, {
+              headers: { authorization: `Bearer ${this.accessToken}` },
+            });
+            if (res.status === 401) {
+              await this.handleUnauthorized();
+              return;
+            }
+          } catch {
+            // offline or network error; keep local auth state
+          }
+        }
         this.setAuthState("signed-in");
         const seq = await this.keychain.getSecret("blurt", "last-seq");
         this.lastSeq = seq ? Number(seq) : 0;
@@ -113,6 +128,16 @@ export class LocalBlurtStore implements BlurtStore {
     for (const listener of this.listeners) listener(state);
   }
 
+  private async handleUnauthorized(): Promise<void> {
+    await this.keychain.setSecret("blurt", "refresh-token", "");
+    await this.keychain.setSecret("blurt", "access-token", "");
+    await this.keychain.setSecret("blurt", "user", "");
+    await this.clearLocalData();
+    this.accessToken = null;
+    this.currentUser = null;
+    this.setAuthState("signed-out");
+  }
+
   getAuthState(): AuthState {
     return this.authState;
   }
@@ -122,15 +147,26 @@ export class LocalBlurtStore implements BlurtStore {
     return () => this.listeners.delete(listener);
   }
 
+  private async clearLocalData(): Promise<void> {
+    this.thoughts = [];
+    this.outbox = [];
+    this.lastSeq = 0;
+    this.backend.clear();
+    await this.keychain.setSecret("blurt", "last-seq", "");
+  }
+
   async register(email: string, password: string): Promise<User> {
     if (this.authClient) {
       const tokens = await this.authClient.register(email, password);
+      const isDifferentUser = this.currentUser !== null && this.currentUser.id !== tokens.user.id;
+      if (isDifferentUser) await this.clearLocalData();
       await this.keychain.setSecret("blurt", "refresh-token", tokens.refreshToken);
       await this.keychain.setSecret("blurt", "access-token", tokens.accessToken);
       await this.keychain.setSecret("blurt", "user", JSON.stringify(tokens.user));
       this.accessToken = tokens.accessToken;
       this.currentUser = tokens.user;
       this.setAuthState("signed-in");
+      this.outbox = this.backend.loadOutbox();
       void this.flushOutbox();
       return tokens.user;
     }
@@ -146,12 +182,15 @@ export class LocalBlurtStore implements BlurtStore {
   async login(email: string, password: string): Promise<User> {
     if (this.authClient) {
       const tokens = await this.authClient.login(email, password);
+      const isDifferentUser = this.currentUser !== null && this.currentUser.id !== tokens.user.id;
+      if (isDifferentUser) await this.clearLocalData();
       await this.keychain.setSecret("blurt", "refresh-token", tokens.refreshToken);
       await this.keychain.setSecret("blurt", "access-token", tokens.accessToken);
       await this.keychain.setSecret("blurt", "user", JSON.stringify(tokens.user));
       this.accessToken = tokens.accessToken;
       this.currentUser = tokens.user;
       this.setAuthState("signed-in");
+      this.outbox = this.backend.loadOutbox();
       void this.flushOutbox();
       return tokens.user;
     }
@@ -170,6 +209,7 @@ export class LocalBlurtStore implements BlurtStore {
       await this.keychain.setSecret("blurt", "refresh-token", "");
       await this.keychain.setSecret("blurt", "access-token", "");
       await this.keychain.setSecret("blurt", "user", "");
+      await this.clearLocalData();
       this.accessToken = null;
       this.currentUser = null;
       this.setAuthState("signed-out");
@@ -200,6 +240,20 @@ export class LocalBlurtStore implements BlurtStore {
     }
     const existing = this.thoughts.find((t) => t.idempotencyKey === idempotencyKey);
     if (existing) return existing;
+    if (!this.accessToken && this.authClient) {
+      await this.init();
+    } else if (this.accessToken && this.authClient) {
+      const access = await this.keychain.getSecret("blurt", "access-token");
+      if (!access) {
+        this.accessToken = null;
+        this.currentUser = null;
+        this.setAuthState("signed-out");
+      } else if (access !== this.accessToken) {
+        this.accessToken = access;
+        const userRaw = await this.keychain.getSecret("blurt", "user");
+        this.currentUser = userRaw ? (JSON.parse(userRaw) as User) : null;
+      }
+    }
     const thought: Thought = {
       id: uuidv7(),
       text,
@@ -220,6 +274,9 @@ export class LocalBlurtStore implements BlurtStore {
         });
         if (res.ok) {
           thought.savedLocally = false;
+        } else if (res.status === 401) {
+          await this.handleUnauthorized();
+          this.enqueue(thought);
         } else {
           this.enqueue(thought);
         }
@@ -230,17 +287,35 @@ export class LocalBlurtStore implements BlurtStore {
       this.enqueue(thought);
     }
     this.thoughts.unshift(thought);
-    this.backend.saveThought(thought);
+    if (thought.savedLocally) {
+      this.backend.saveThought(thought);
+    } else {
+      this.backend.deleteThought(thought.id);
+    }
     this.backend.saveOutbox(this.outbox);
     return thought;
   }
 
   async deleteThought(id: string): Promise<void> {
+    if (this.accessToken && this.authClient) {
+      const access = await this.keychain.getSecret("blurt", "access-token");
+      if (!access) {
+        this.accessToken = null;
+        this.currentUser = null;
+        this.setAuthState("signed-out");
+      } else {
+        this.accessToken = access;
+      }
+    }
     if (this.accessToken && this.baseUrl) {
-      await fetch(`${this.baseUrl}/api/v1/thoughts/${id}`, {
+      const res = await fetch(`${this.baseUrl}/api/v1/thoughts/${id}`, {
         method: "DELETE",
         headers: { authorization: `Bearer ${this.accessToken}` },
       });
+      if (res.status === 401) {
+        await this.handleUnauthorized();
+        return;
+      }
     }
     this.thoughts = this.thoughts.filter((t) => t.id !== id);
     this.backend.deleteThought(id);
@@ -313,6 +388,10 @@ export class LocalBlurtStore implements BlurtStore {
           headers: { authorization: `Bearer ${this.accessToken}` },
           signal: controller.signal,
         });
+        if (res.status === 401) {
+          await this.handleUnauthorized();
+          return;
+        }
         if (!res.body) return;
         const reader = res.body.getReader();
         const decoder = new TextDecoder();
@@ -349,8 +428,22 @@ export class LocalBlurtStore implements BlurtStore {
 
   reloadFromBackend(): void {
     this.backend.reload?.();
-    this.thoughts = this.backend.loadThoughts();
+    const fromBackend = this.backend.loadThoughts();
+    const pendingIds = new Set(this.outbox.map((o) => o.id));
+    const syncedInMemory = this.thoughts.filter(
+      (t) => !t.savedLocally && !pendingIds.has(t.id) && !fromBackend.some((b) => b.id === t.id),
+    );
+    this.thoughts = [...syncedInMemory, ...fromBackend].sort((a, b) =>
+      b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id),
+    );
     this.outbox = this.backend.loadOutbox();
+  }
+
+  ingestThought(thought: Thought): void {
+    if (this.thoughts.some((t) => t.id === thought.id)) return;
+    this.thoughts = [thought, ...this.thoughts].sort((a, b) =>
+      b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id),
+    );
   }
 
   getPendingCount(): number {
@@ -389,8 +482,37 @@ export class LocalBlurtStore implements BlurtStore {
   }
 
   async flushOutbox(): Promise<void> {
+    if (this.authClient) {
+      const access = await this.keychain.getSecret("blurt", "access-token");
+      const userRaw = await this.keychain.getSecret("blurt", "user");
+      if (!access || !userRaw) {
+        if (this.accessToken || this.currentUser) {
+          this.accessToken = null;
+          this.currentUser = null;
+          this.setAuthState("signed-out");
+        }
+      } else if (access !== this.accessToken) {
+        try {
+          this.accessToken = access;
+          this.currentUser = JSON.parse(userRaw) as User;
+          this.setAuthState("signed-in");
+        } catch {
+          this.accessToken = null;
+          this.currentUser = null;
+          this.setAuthState("signed-out");
+        }
+      } else if (!this.currentUser) {
+        try {
+          this.currentUser = JSON.parse(userRaw) as User;
+        } catch {
+          this.currentUser = null;
+        }
+      }
+    }
     if (!this.accessToken || !this.baseUrl) return;
+    this.outbox = this.backend.loadOutbox();
     const remaining: OutboxItem[] = [];
+    let uploaded = false;
     for (const item of this.outbox) {
       try {
         const res = await fetch(`${this.baseUrl}/api/v1/thoughts`, {
@@ -406,8 +528,20 @@ export class LocalBlurtStore implements BlurtStore {
           }),
         });
         if (res.ok) {
-          this.thoughts = this.thoughts.filter((t) => t.id !== item.thought.id);
+          const existing = this.thoughts.find((t) => t.id === item.thought.id);
+          if (existing) {
+            existing.savedLocally = false;
+          } else {
+            this.thoughts.unshift({ ...item.thought, savedLocally: false });
+          }
           this.backend.deleteThought(item.thought.id);
+          uploaded = true;
+        } else if (res.status === 401) {
+          await this.handleUnauthorized();
+          this.outbox = [];
+          this.backend.saveOutbox(this.outbox);
+          if (uploaded) this.onThoughtsChange?.();
+          return;
         } else {
           remaining.push(item);
         }
@@ -417,6 +551,7 @@ export class LocalBlurtStore implements BlurtStore {
     }
     this.outbox = remaining;
     this.backend.saveOutbox(this.outbox);
+    if (uploaded) this.onThoughtsChange?.();
   }
 
   async downloadSnapshot(onProgress?: (done: number) => void): Promise<void> {
@@ -431,6 +566,10 @@ export class LocalBlurtStore implements BlurtStore {
       const res = await fetch(url.toString(), {
         headers: { authorization: `Bearer ${this.accessToken}` },
       });
+      if (res.status === 401) {
+        await this.handleUnauthorized();
+        return;
+      }
       if (!res.ok) throw new Error(`snapshot failed (${res.status})`);
       const data = (await res.json()) as { items: Thought[]; nextCursor?: string; seq?: number };
       collected.push(...data.items);

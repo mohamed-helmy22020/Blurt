@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { CaptureBox, EmptyState, SettingsScreen, Stream } from "@blurt/ui";
 import type { Thought } from "@blurt/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import { invoke } from "@tauri-apps/api/core";
 import { AppHeader } from "./components/AppHeader.js";
 import { AuthScreen } from "./components/AuthScreen.js";
 import { PasswordResetFlow } from "./components/PasswordResetFlow.js";
@@ -40,6 +41,8 @@ export function App() {
     setError: auth.setError,
     setSessions: settings.setSessions,
     setAuthState: bootstrap.setAuthState,
+    setThoughts: bootstrap.setThoughts,
+    clearCredentials: auth.clearCredentials,
   });
 
   useKeyboardShortcuts(isCapture, search.setSearchOpen, bootstrap.setSettingsOpen, search.reset);
@@ -47,7 +50,25 @@ export function App() {
   if (isCapture) {
     return (
       <main className={styles.captureShell}>
+        <div className={styles.captureHeader}>
+          <button
+            type="button"
+            className={styles.captureClose}
+            aria-label="Close"
+            onClick={() => void invoke("hide_capture_window")}
+          >
+            ×
+          </button>
+        </div>
         <CaptureBox onSave={thoughts.handleSave} />
+      </main>
+    );
+  }
+
+  if (!bootstrap.authReady) {
+    return (
+      <main className={styles.loadingShell}>
+        <p className={styles.status}>Loading…</p>
       </main>
     );
   }
