@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { type Db } from "mongodb";
-import type { ChangeRepository } from "./repository.js";
+import type { ChangeRepository, ChangePage } from "./repository.js";
 import type { ChangeRecord } from "./types.js";
 
 const RETENTION_MS = 90 * 24 * 60 * 60 * 1000;
@@ -24,7 +24,7 @@ export class MongoChangeRepository implements ChangeRepository {
     return record;
   }
 
-  async listSince(userId: string, since: number): Promise<{ changes: ChangeRecord[]; seq: number; expired: boolean }> {
+  async listSince(userId: string, since: number): Promise<ChangePage> {
     const seqDoc = await this.db.collection<any>("counters").findOne({ _id: userId });
     const seq = (seqDoc as any)?.seq ?? 0;
     const cutoff = new Date(Date.now() - RETENTION_MS);

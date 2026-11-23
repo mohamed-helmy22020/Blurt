@@ -1,4 +1,4 @@
-import { randomBytes, createHash } from "node:crypto";
+import { randomBytes } from "node:crypto";
 
 export type ResetRecord = {
   id: string;
@@ -48,13 +48,4 @@ export class InMemoryPasswordResetRepository implements PasswordResetRepository 
   async deleteByUser(userId: string): Promise<void> {
     this.records = this.records.filter((r) => r.userId !== userId);
   }
-}
-
-export function generateResetCode(): string {
-  const n = randomBytes(3).readUIntBE(0, 3) % 1000000;
-  return n.toString().padStart(6, "0");
-}
-
-export function hashResetCode(code: string): string {
-  return createHash("sha256").update(code).digest("hex");
 }

@@ -1,6 +1,6 @@
 import { type Db } from "mongodb";
 import { decodeCursor, encodeCursor } from "./cursor.js";
-import type { ThoughtRepository } from "./repositories.js";
+import type { ThoughtRepository, ThoughtInput, ThoughtPage } from "./repository.js";
 import type { ThoughtRecord } from "./types.js";
 
 export async function ensureThoughtIndexes(db: Db): Promise<void> {
@@ -11,7 +11,7 @@ export async function ensureThoughtIndexes(db: Db): Promise<void> {
 export class MongoThoughtRepository implements ThoughtRepository {
   constructor(private readonly db: Db) {}
 
-  async create(thought: Omit<ThoughtRecord, "receivedAt"> & { receivedAt?: string }): Promise<ThoughtRecord> {
+  async create(thought: ThoughtInput): Promise<ThoughtRecord> {
     const record: ThoughtRecord = {
       id: thought.id,
       userId: thought.userId,
@@ -31,7 +31,7 @@ export class MongoThoughtRepository implements ThoughtRepository {
     return record;
   }
 
-  async list(userId: string, cursor?: string, limit = 50): Promise<{ items: ThoughtRecord[]; nextCursor?: string }> {
+  async list(userId: string, cursor?: string, limit = 50): Promise<ThoughtPage> {
     const filter: Record<string, unknown> = { userId };
     if (cursor) {
       const decoded = decodeCursor(cursor);
@@ -51,7 +51,7 @@ export class MongoThoughtRepository implements ThoughtRepository {
     const page = items.slice(0, limit);
     const hasMore = items.length > limit;
     const last = page[page.length - 1];
-    const result: { items: ThoughtRecord[]; nextCursor?: string } = { items: page };
+    const result: ThoughtPage = { items: page };
     if (hasMore && last) {
       result.nextCursor = encodeCursor(last.createdAt, last.id);
     }

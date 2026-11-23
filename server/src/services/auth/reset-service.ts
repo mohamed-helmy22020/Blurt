@@ -1,9 +1,9 @@
-import argon2 from "argon2";
-import { hashResetCode, generateResetCode } from "./password-reset.js";
-import type { PasswordResetRepository } from "./password-reset.js";
-import type { UserRepository, SessionRepository } from "./repositories.js";
-import type { Mailer } from "../mail/mailer.js";
-import { AuthError } from "./service.js";
+import { hashResetCode, generateResetCode } from "./reset-codes.js";
+import type { PasswordResetRepository } from "../../models/auth/reset.js";
+import type { UserRepository, SessionRepository } from "../../models/auth/repository.js";
+import type { Mailer } from "../../mail/mailer.js";
+import { AuthError } from "./auth-error.js";
+import { hashPassword } from "./password.js";
 
 const CODE_TTL_MS = 10 * 60 * 1000;
 const MAX_ATTEMPTS = 5;
@@ -44,12 +44,7 @@ export class ResetService {
       await this.resets.incrementAttempts(record.id);
       throw new AuthError("invalid_reset", "Invalid or expired code");
     }
-    const passwordHash = await argon2.hash(newPassword, {
-      type: argon2.argon2id,
-      memoryCost: 19456,
-      timeCost: 2,
-      parallelism: 1,
-    });
+    const passwordHash = await hashPassword(newPassword);
     await this.users.updatePassword(user.id, passwordHash);
     // revoke all sessions
     const sessions = await this.sessions.listByUser(user.id);

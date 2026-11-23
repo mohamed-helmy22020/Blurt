@@ -2,8 +2,8 @@ import { describe, it, expect } from "vitest";
 import type { Express } from "express";
 import request from "supertest";
 import { createApp } from "../src/app.js";
-import type { ChangeRepository } from "../src/sync/repository.js";
-import { InMemoryUserRepository, InMemorySessionRepository } from "../src/auth/repositories.js";
+import type { ChangeRepository } from "../src/models/sync/in-memory.js";
+import { InMemoryUserRepository, InMemorySessionRepository } from "../src/models/auth/in-memory.js";
 
 async function register(app: Express) {
   const res = await request(app).post("/api/v1/auth/register").send({

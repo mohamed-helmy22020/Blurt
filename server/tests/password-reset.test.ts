@@ -2,8 +2,8 @@ import { describe, it, expect } from "vitest";
 import request from "supertest";
 import { createApp } from "../src/app.js";
 import { FakeMailer } from "../src/mail/mailer.js";
-import { InMemoryUserRepository, InMemorySessionRepository } from "../src/auth/repositories.js";
-import { InMemoryPasswordResetRepository } from "../src/auth/password-reset.js";
+import { InMemoryUserRepository, InMemorySessionRepository } from "../src/models/auth/in-memory.js";
+import { InMemoryPasswordResetRepository } from "../src/models/auth/reset.js";
 
 describe("password reset", () => {
   it("returns generic 200 and sends nothing for unknown account", async () => {

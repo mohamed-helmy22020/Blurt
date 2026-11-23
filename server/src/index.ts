@@ -1,11 +1,12 @@
 import { createApp } from "./app.js";
 import { env } from "./config/env.js";
 import { logger } from "./observability/logger.js";
-import { connectMongo, MongoUserRepository, MongoSessionRepository } from "./auth/mongo.js";
+import { connectMongo } from "./models/mongo.js";
+import { MongoUserRepository, MongoSessionRepository } from "./models/auth/mongo.js";
 import { SmtpMailer } from "./mail/mailer.js";
-import { InMemoryPasswordResetRepository } from "./auth/password-reset.js";
-import { MongoThoughtRepository } from "./thoughts/mongo.js";
-import { MongoChangeRepository } from "./sync/mongo.js";
+import { InMemoryPasswordResetRepository } from "./models/auth/reset.js";
+import { MongoThoughtRepository } from "./models/thoughts/mongo.js";
+import { MongoChangeRepository } from "./models/sync/mongo.js";
 
 async function main() {
   let repos: Parameters<typeof createApp>[0] | undefined;

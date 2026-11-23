@@ -1,18 +1,11 @@
 import type { ThoughtRecord } from "./types.js";
+import type { ThoughtRepository, ThoughtInput, ThoughtPage } from "./repository.js";
 import { encodeCursor, decodeCursor } from "./cursor.js";
-
-export interface ThoughtRepository {
-  create(thought: Omit<ThoughtRecord, "receivedAt"> & { receivedAt?: string }): Promise<ThoughtRecord>;
-  list(userId: string, cursor?: string, limit?: number): Promise<{ items: ThoughtRecord[]; nextCursor?: string }>;
-  delete(userId: string, id: string): Promise<void>;
-  findById(userId: string, id: string): Promise<ThoughtRecord | null>;
-  deleteByUser(userId: string): Promise<void>;
-}
 
 export class InMemoryThoughtRepository implements ThoughtRepository {
   private items: ThoughtRecord[] = [];
 
-  async create(thought: Omit<ThoughtRecord, "receivedAt"> & { receivedAt?: string }): Promise<ThoughtRecord> {
+  async create(thought: ThoughtInput): Promise<ThoughtRecord> {
     const existing = this.items.find((t) => t.id === thought.id);
     if (existing) return existing;
     const record: ThoughtRecord = {
@@ -26,7 +19,7 @@ export class InMemoryThoughtRepository implements ThoughtRepository {
     return record;
   }
 
-  async list(userId: string, cursor?: string, limit = 50): Promise<{ items: ThoughtRecord[]; nextCursor?: string }> {
+  async list(userId: string, cursor?: string, limit = 50): Promise<ThoughtPage> {
     const mine = this.items
       .filter((t) => t.userId === userId)
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id));
@@ -40,7 +33,7 @@ export class InMemoryThoughtRepository implements ThoughtRepository {
     }
     const page = mine.slice(start, start + limit);
     const last = page[page.length - 1];
-    const result: { items: ThoughtRecord[]; nextCursor?: string } = { items: page };
+    const result: ThoughtPage = { items: page };
     if (start + limit < mine.length && last) {
       result.nextCursor = encodeCursor(last.createdAt, last.id);
     }

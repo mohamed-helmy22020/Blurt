@@ -1,14 +1,14 @@
 import { Router, type Request, type Response } from "express";
-import { requireAuth } from "../auth/middleware.js";
-import type { ChangeRepository } from "./repository.js";
-import { changeEmitter, type ChangeEvent } from "./events.js";
+import type { ChangeRepository } from "../../models/sync/repository.js";
+import { changeEmitter, type ChangeEvent } from "../../models/sync/events.js";
+import { requireAuth } from "../middleware/require-auth.js";
 
-export function createSyncRouter(changeRepo: ChangeRepository): Router {
+export function createSyncController(changes: ChangeRepository): Router {
   const router = Router();
 
   router.get("/changes", requireAuth, async (req: Request, res: Response) => {
     const since = Number(req.query.since) || 0;
-    const result = await changeRepo.listSince(req.userId!, since);
+    const result = await changes.listSince(req.userId!, since);
     if (result.expired) {
       res.status(410).json({ error: { code: "gone", message: "cursor expired" } });
       return;
@@ -16,6 +16,7 @@ export function createSyncRouter(changeRepo: ChangeRepository): Router {
     res.json({ changes: result.changes, seq: result.seq });
   });
 
+  // SSE clients may pass the token as a query parameter.
   router.get("/events", (req: Request, res: Response, next) => {
     if (!req.headers.authorization && typeof req.query.token === "string") {
       req.headers.authorization = `Bearer ${req.query.token}`;
@@ -27,14 +28,10 @@ export function createSyncRouter(changeRepo: ChangeRepository): Router {
     res.setHeader("Connection", "keep-alive");
     const userId = req.userId!;
     const handler = (event: ChangeEvent) => {
-      if (event.userId === userId) {
-        res.write(`data: ${JSON.stringify(event.record)}\n\n`);
-      }
+      if (event.userId === userId) res.write(`data: ${JSON.stringify(event.record)}\n\n`);
     };
     changeEmitter.on("change", handler);
-    req.on("close", () => {
-      changeEmitter.off("change", handler);
-    });
+    req.on("close", () => changeEmitter.off("change", handler));
   });
 
   return router;

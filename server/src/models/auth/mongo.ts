@@ -1,19 +1,7 @@
 import { randomUUID } from "node:crypto";
-import { MongoClient, type Db } from "mongodb";
-import type { UserRepository, SessionRepository } from "./repositories.js";
+import { type Db } from "mongodb";
+import type { UserRepository, SessionRepository } from "./repository.js";
 import type { UserRecord, SessionRecord } from "./types.js";
-import { ensureThoughtIndexes } from "../thoughts/mongo.js";
-import { ensureSyncIndexes } from "../sync/mongo.js";
-
-export async function connectMongo(uri: string): Promise<{ client: MongoClient; db: Db }> {
-  const client = new MongoClient(uri);
-  await client.connect();
-  const db = client.db();
-  await ensureIndexes(db);
-  await ensureThoughtIndexes(db);
-  await ensureSyncIndexes(db);
-  return { client, db };
-}
 
 export async function ensureIndexes(db: Db): Promise<void> {
   await db.collection("users").createIndex({ email: 1 }, { unique: true });

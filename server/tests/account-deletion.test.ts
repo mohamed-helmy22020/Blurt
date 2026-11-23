@@ -1,10 +1,10 @@
 import { describe, it, expect } from "vitest";
 import request from "supertest";
 import { createApp } from "../src/app.js";
-import { InMemoryUserRepository, InMemorySessionRepository } from "../src/auth/repositories.js";
-import { InMemoryPasswordResetRepository } from "../src/auth/password-reset.js";
-import { InMemoryThoughtRepository } from "../src/thoughts/repositories.js";
-import { InMemoryChangeRepository } from "../src/sync/repository.js";
+import { InMemoryUserRepository, InMemorySessionRepository } from "../src/models/auth/in-memory.js";
+import { InMemoryPasswordResetRepository } from "../src/models/auth/reset.js";
+import { InMemoryThoughtRepository } from "../src/models/thoughts/in-memory.js";
+import { InMemoryChangeRepository } from "../src/models/sync/in-memory.js";
 import { FakeMailer } from "../src/mail/mailer.js";
 
 describe("account deletion", () => {

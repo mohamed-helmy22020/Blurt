@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import type { Express } from "express";
 import request from "supertest";
 import { createApp } from "../src/app.js";
-import type { ThoughtRecord } from "../src/thoughts/types.js";
+import type { ThoughtRecord } from "../src/models/thoughts/types.js";
 
 async function register(app: Express) {
   const res = await request(app).post("/api/v1/auth/register").send({
