@@ -19,6 +19,15 @@ export function useAuthFlow(
   const [resetCode, setResetCode] = useState("");
   const [resetPassword, setResetPassword] = useState("");
 
+  const clearCredentials = useCallback(() => {
+    setEmail("");
+    setPassword("");
+    setError(null);
+    setResetMode("none");
+    setResetCode("");
+    setResetPassword("");
+  }, []);
+
   const handleAuth = useCallback(async (mode: "login" | "register") => {
     setError(null);
     try {
@@ -69,6 +78,6 @@ export function useAuthFlow(
   return {
     email, setEmail, password, setPassword, error, setError,
     resetMode, setResetMode, resetCode, setResetCode, resetPassword, setResetPassword,
-    handleAuth, requestReset, confirmReset,
+    handleAuth, requestReset, confirmReset, clearCredentials,
   };
 }

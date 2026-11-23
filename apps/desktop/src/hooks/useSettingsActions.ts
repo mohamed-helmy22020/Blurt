@@ -18,12 +18,13 @@ export type SettingsSetters = {
   setSessions: Dispatch<SetStateAction<SessionView[]>>;
   setAuthState: Setter<AuthState>;
   setThoughts: Setter<Thought[]>;
+  clearCredentials: () => void;
 };
 
 export type ExportFormat = "json" | "markdown" | "text";
 
 export function useSettingsActions(setters: SettingsSetters) {
-  const { setAutostart, setShortcut, setShortcutError, setDeleteError, setError, setSessions, setAuthState, setThoughts } = setters;
+  const { setAutostart, setShortcut, setShortcutError, setDeleteError, setError, setSessions, setAuthState, setThoughts, clearCredentials } = setters;
 
   const handleAutostartChange = useCallback(async (value: boolean) => {
     setAutostart(value);
@@ -68,8 +69,9 @@ export function useSettingsActions(setters: SettingsSetters) {
       setAuthState("signed-out");
       setThoughts([]);
       setSessions([]);
+      clearCredentials();
     });
-  }, [setAuthState, setThoughts, setSessions]);
+  }, [setAuthState, setThoughts, setSessions, clearCredentials]);
 
   return { handleAutostartChange, handleShortcutChange, handleRevoke, handleExport, handleDeleteAccount, handleLogout };
 }
