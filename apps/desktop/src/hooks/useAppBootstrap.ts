@@ -30,7 +30,12 @@ export function useAppBootstrap() {
     void listen("open-settings", () => setSettingsOpen(true)).then((fn) => {
       unlistenSettings = fn;
     });
-    void listen("thoughts-changed", () => {
+    void listen<{ thought?: Thought }>("thoughts-changed", (event) => {
+      const thought = event.payload?.thought;
+      if (thought) {
+        store.ingestThought?.(thought);
+        setThoughts((prev) => [thought, ...prev.filter((t) => t.id !== thought.id)]);
+      }
       void refresh();
     }).then((fn) => {
       unlistenThoughts = fn;

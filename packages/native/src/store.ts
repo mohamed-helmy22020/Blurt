@@ -244,7 +244,11 @@ export class LocalBlurtStore implements BlurtStore {
       this.enqueue(thought);
     }
     this.thoughts.unshift(thought);
-    this.backend.saveThought(thought);
+    if (thought.savedLocally) {
+      this.backend.saveThought(thought);
+    } else {
+      this.backend.deleteThought(thought.id);
+    }
     this.backend.saveOutbox(this.outbox);
     return thought;
   }
@@ -363,8 +367,22 @@ export class LocalBlurtStore implements BlurtStore {
 
   reloadFromBackend(): void {
     this.backend.reload?.();
-    this.thoughts = this.backend.loadThoughts();
+    const fromBackend = this.backend.loadThoughts();
+    const pendingIds = new Set(this.outbox.map((o) => o.id));
+    const syncedInMemory = this.thoughts.filter(
+      (t) => !t.savedLocally && !pendingIds.has(t.id) && !fromBackend.some((b) => b.id === t.id),
+    );
+    this.thoughts = [...syncedInMemory, ...fromBackend].sort((a, b) =>
+      b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id),
+    );
     this.outbox = this.backend.loadOutbox();
+  }
+
+  ingestThought(thought: Thought): void {
+    if (this.thoughts.some((t) => t.id === thought.id)) return;
+    this.thoughts = [thought, ...this.thoughts].sort((a, b) =>
+      b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id),
+    );
   }
 
   getPendingCount(): number {

@@ -16,10 +16,10 @@ export function useThoughtActions(
   refresh: () => Promise<void>,
 ) {
   const handleSave = useCallback(async (text: string) => {
-    await store.saveThought(text, crypto.randomUUID());
+    const thought = await store.saveThought(text, crypto.randomUUID());
     await refresh();
     try {
-      await emit("thoughts-changed");
+      await emit("thoughts-changed", { thought });
     } catch {
       // ignore
     }
