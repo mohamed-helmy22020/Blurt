@@ -48,6 +48,16 @@ export function App() {
   if (isCapture) {
     return (
       <main className={styles.captureShell}>
+        <div className={styles.captureHeader}>
+          <button
+            type="button"
+            className={styles.captureClose}
+            aria-label="Close"
+            onClick={() => void getCurrentWindow().hide()}
+          >
+            ×
+          </button>
+        </div>
         <CaptureBox onSave={thoughts.handleSave} />
       </main>
     );
