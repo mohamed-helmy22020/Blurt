@@ -211,6 +211,9 @@ export class LocalBlurtStore implements BlurtStore {
     }
     const existing = this.thoughts.find((t) => t.idempotencyKey === idempotencyKey);
     if (existing) return existing;
+    if (!this.accessToken && this.authClient) {
+      await this.init();
+    }
     const thought: Thought = {
       id: uuidv7(),
       text,
@@ -400,6 +403,20 @@ export class LocalBlurtStore implements BlurtStore {
   }
 
   async flushOutbox(): Promise<void> {
+    if ((!this.accessToken || !this.currentUser) && this.authClient) {
+      const access = await this.keychain.getSecret("blurt", "access-token");
+      const userRaw = await this.keychain.getSecret("blurt", "user");
+      if (access && userRaw) {
+        try {
+          this.accessToken = access;
+          this.currentUser = JSON.parse(userRaw) as User;
+          this.setAuthState("signed-in");
+        } catch {
+          this.accessToken = null;
+          this.currentUser = null;
+        }
+      }
+    }
     if (!this.accessToken || !this.baseUrl) return;
     const remaining: OutboxItem[] = [];
     for (const item of this.outbox) {
