@@ -45,6 +45,19 @@ export class LocalBlurtStore implements BlurtStore {
       try {
         this.accessToken = existingAccess;
         this.currentUser = JSON.parse(existingUserRaw) as User;
+        if (this.baseUrl) {
+          try {
+            const res = await fetch(`${this.baseUrl}/api/v1/auth/sessions`, {
+              headers: { authorization: `Bearer ${this.accessToken}` },
+            });
+            if (res.status === 401) {
+              await this.handleUnauthorized();
+              return;
+            }
+          } catch {
+            // offline or network error; keep local auth state
+          }
+        }
         this.setAuthState("signed-in");
         const seq = await this.keychain.getSecret("blurt", "last-seq");
         this.lastSeq = seq ? Number(seq) : 0;
@@ -113,6 +126,16 @@ export class LocalBlurtStore implements BlurtStore {
   private setAuthState(state: AuthState): void {
     this.authState = state;
     for (const listener of this.listeners) listener(state);
+  }
+
+  private async handleUnauthorized(): Promise<void> {
+    await this.keychain.setSecret("blurt", "refresh-token", "");
+    await this.keychain.setSecret("blurt", "access-token", "");
+    await this.keychain.setSecret("blurt", "user", "");
+    await this.clearLocalData();
+    this.accessToken = null;
+    this.currentUser = null;
+    this.setAuthState("signed-out");
   }
 
   getAuthState(): AuthState {
@@ -251,6 +274,9 @@ export class LocalBlurtStore implements BlurtStore {
         });
         if (res.ok) {
           thought.savedLocally = false;
+        } else if (res.status === 401) {
+          await this.handleUnauthorized();
+          this.enqueue(thought);
         } else {
           this.enqueue(thought);
         }
@@ -282,10 +308,14 @@ export class LocalBlurtStore implements BlurtStore {
       }
     }
     if (this.accessToken && this.baseUrl) {
-      await fetch(`${this.baseUrl}/api/v1/thoughts/${id}`, {
+      const res = await fetch(`${this.baseUrl}/api/v1/thoughts/${id}`, {
         method: "DELETE",
         headers: { authorization: `Bearer ${this.accessToken}` },
       });
+      if (res.status === 401) {
+        await this.handleUnauthorized();
+        return;
+      }
     }
     this.thoughts = this.thoughts.filter((t) => t.id !== id);
     this.backend.deleteThought(id);
@@ -358,6 +388,10 @@ export class LocalBlurtStore implements BlurtStore {
           headers: { authorization: `Bearer ${this.accessToken}` },
           signal: controller.signal,
         });
+        if (res.status === 401) {
+          await this.handleUnauthorized();
+          return;
+        }
         if (!res.body) return;
         const reader = res.body.getReader();
         const decoder = new TextDecoder();
@@ -502,6 +536,12 @@ export class LocalBlurtStore implements BlurtStore {
           }
           this.backend.deleteThought(item.thought.id);
           uploaded = true;
+        } else if (res.status === 401) {
+          await this.handleUnauthorized();
+          this.outbox = [];
+          this.backend.saveOutbox(this.outbox);
+          if (uploaded) this.onThoughtsChange?.();
+          return;
         } else {
           remaining.push(item);
         }
@@ -526,6 +566,10 @@ export class LocalBlurtStore implements BlurtStore {
       const res = await fetch(url.toString(), {
         headers: { authorization: `Bearer ${this.accessToken}` },
       });
+      if (res.status === 401) {
+        await this.handleUnauthorized();
+        return;
+      }
       if (!res.ok) throw new Error(`snapshot failed (${res.status})`);
       const data = (await res.json()) as { items: Thought[]; nextCursor?: string; seq?: number };
       collected.push(...data.items);

@@ -26,6 +26,7 @@ export function createApp(repos?: AppRepositories): express.Express {
     resets: repos?.resets,
   };
   const app = express();
+  app.locals.repos = selected;
 
   app.set("trust proxy", env.NODE_ENV === "production" ? 1 : "loopback");
   app.use(helmet());

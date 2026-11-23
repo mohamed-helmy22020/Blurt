@@ -88,8 +88,7 @@ describe("account deletion", () => {
     const afterSessions = await request(app)
       .get("/api/v1/auth/sessions")
       .set("Authorization", `Bearer ${token}`);
-    expect(afterSessions.status).toBe(200);
-    expect(afterSessions.body.sessions).toHaveLength(0);
+    expect(afterSessions.status).toBe(401);
 
     // old credentials no longer work
     const oldLogin = await request(app).post("/api/v1/auth/login").send({
