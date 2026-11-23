@@ -213,6 +213,17 @@ export class LocalBlurtStore implements BlurtStore {
     if (existing) return existing;
     if (!this.accessToken && this.authClient) {
       await this.init();
+    } else if (this.accessToken && this.authClient) {
+      const access = await this.keychain.getSecret("blurt", "access-token");
+      if (!access) {
+        this.accessToken = null;
+        this.currentUser = null;
+        this.setAuthState("signed-out");
+      } else if (access !== this.accessToken) {
+        this.accessToken = access;
+        const userRaw = await this.keychain.getSecret("blurt", "user");
+        this.currentUser = userRaw ? (JSON.parse(userRaw) as User) : null;
+      }
     }
     const thought: Thought = {
       id: uuidv7(),
@@ -254,6 +265,16 @@ export class LocalBlurtStore implements BlurtStore {
   }
 
   async deleteThought(id: string): Promise<void> {
+    if (this.accessToken && this.authClient) {
+      const access = await this.keychain.getSecret("blurt", "access-token");
+      if (!access) {
+        this.accessToken = null;
+        this.currentUser = null;
+        this.setAuthState("signed-out");
+      } else {
+        this.accessToken = access;
+      }
+    }
     if (this.accessToken && this.baseUrl) {
       await fetch(`${this.baseUrl}/api/v1/thoughts/${id}`, {
         method: "DELETE",
@@ -421,16 +442,29 @@ export class LocalBlurtStore implements BlurtStore {
   }
 
   async flushOutbox(): Promise<void> {
-    if ((!this.accessToken || !this.currentUser) && this.authClient) {
+    if (this.authClient) {
       const access = await this.keychain.getSecret("blurt", "access-token");
       const userRaw = await this.keychain.getSecret("blurt", "user");
-      if (access && userRaw) {
+      if (!access || !userRaw) {
+        if (this.accessToken || this.currentUser) {
+          this.accessToken = null;
+          this.currentUser = null;
+          this.setAuthState("signed-out");
+        }
+      } else if (access !== this.accessToken) {
         try {
           this.accessToken = access;
           this.currentUser = JSON.parse(userRaw) as User;
           this.setAuthState("signed-in");
         } catch {
           this.accessToken = null;
+          this.currentUser = null;
+          this.setAuthState("signed-out");
+        }
+      } else if (!this.currentUser) {
+        try {
+          this.currentUser = JSON.parse(userRaw) as User;
+        } catch {
           this.currentUser = null;
         }
       }
