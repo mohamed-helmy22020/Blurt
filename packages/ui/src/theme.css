@@ -1,0 +1,62 @@
+/* Blurt design system — paper, ink, and a clear column for thought. */
+@import "./theme-fonts.css";
+@import "./theme-tokens.css";
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+html {
+  background: var(--blurt-paper);
+}
+
+body {
+  margin: 0;
+  background:
+    radial-gradient(1200px 500px at 50% -10%, var(--blurt-page-glow), transparent 70%),
+    linear-gradient(180deg, var(--blurt-page-top) 0%, var(--blurt-paper) 100%);
+  color: var(--blurt-ink);
+  font-family: var(--blurt-font-ui);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+}
+
+button {
+  color: inherit;
+}
+
+::selection {
+  background: var(--blurt-ink-blue-soft);
+  color: var(--blurt-ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--blurt-ink-blue);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

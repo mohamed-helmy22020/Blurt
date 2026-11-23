@@ -1,0 +1,79 @@
+/* The only place colors are defined. Theme resolution sets data-theme on
+   the root element before first paint; light is the default. */
+
+:root {
+  color-scheme: light;
+
+  /* Day: warm paper, near-black ink, cobalt accent. */
+  --blurt-paper: #f7f6f2;
+  --blurt-surface: #fffdf9;
+  --blurt-ink: #1b1c1f;
+  --blurt-ink-strong: #111215;
+  --blurt-ink-hover: #2a2c31;
+  --blurt-on-ink: #fbfaf7;
+  --blurt-muted: #5f6168;
+  --blurt-placeholder: #84878f;
+  --blurt-rule: #ddd9d1;
+  --blurt-rule-strong: #c9c5bc;
+  --blurt-rule-soft: #ebe8e1;
+  --blurt-ink-blue: #1f4fd6;
+  --blurt-ink-blue-soft: #e7edff;
+  --blurt-wash: #eef2ff;
+  --blurt-accent-ring: rgba(31, 79, 214, 0.45);
+  --blurt-accent-glow: rgba(31, 79, 214, 0.12);
+  --blurt-accent-pulse: rgba(31, 79, 214, 0.28);
+  --blurt-error: #b3261e;
+  --blurt-error-soft: #fdeceb;
+  --blurt-error-ring: rgba(179, 38, 30, 0.4);
+  --blurt-error-wash: rgba(179, 38, 30, 0.08);
+  --blurt-error-border: rgba(179, 38, 30, 0.3);
+  --blurt-hover-wash: rgba(27, 28, 31, 0.03);
+  --blurt-note-ink: #7a6a3a;
+  --blurt-note-bg: #f6f0df;
+  --blurt-page-top: #faf9f5;
+  --blurt-page-glow: rgba(255, 253, 249, 0.9);
+  --blurt-undo-hover: #fff;
+  --blurt-shadow: 0 1px 2px rgba(27, 28, 31, 0.04), 0 8px 24px rgba(27, 28, 31, 0.04);
+
+  --blurt-column: 720px;
+  --blurt-radius: 14px;
+  --blurt-radius-sm: 10px;
+  --blurt-font-ui: "Schibsted Grotesk", "Helvetica Neue", Arial, sans-serif;
+  --blurt-font-thought: "Newsreader", Georgia, serif;
+}
+
+/* Night: the same desk after dark. Paper turns to deep blue-charcoal, ink to
+   warm off-white, and cobalt lifts to a legible periwinkle. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --blurt-paper: #151923;
+  --blurt-surface: #1d222e;
+  --blurt-ink: #eceae3;
+  --blurt-ink-strong: #fbf8f0;
+  --blurt-ink-hover: #fbf8f0;
+  --blurt-on-ink: #151923;
+  --blurt-muted: #a3a7b5;
+  --blurt-placeholder: #8d94a8;
+  --blurt-rule: #343b4b;
+  --blurt-rule-strong: #4d5568;
+  --blurt-rule-soft: #272d3a;
+  --blurt-ink-blue: #8ea8ff;
+  --blurt-ink-blue-soft: #202b48;
+  --blurt-wash: #1b2440;
+  --blurt-accent-ring: rgba(142, 168, 255, 0.55);
+  --blurt-accent-glow: rgba(142, 168, 255, 0.16);
+  --blurt-accent-pulse: rgba(142, 168, 255, 0.3);
+  --blurt-error: #ff9891;
+  --blurt-error-soft: #3a2126;
+  --blurt-error-ring: rgba(255, 152, 145, 0.45);
+  --blurt-error-wash: rgba(255, 152, 145, 0.1);
+  --blurt-error-border: rgba(255, 152, 145, 0.35);
+  --blurt-hover-wash: rgba(236, 234, 227, 0.06);
+  --blurt-note-ink: #e6c98c;
+  --blurt-note-bg: #332c20;
+  --blurt-page-top: #181d29;
+  --blurt-page-glow: rgba(92, 116, 182, 0.14);
+  --blurt-undo-hover: #262d3c;
+  --blurt-shadow: 0 1px 2px rgba(0, 0, 0, 0.28), 0 10px 28px rgba(0, 0, 0, 0.26);
+}

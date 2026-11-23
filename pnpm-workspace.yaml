@@ -1,0 +1,13 @@
+packages:
+  - 'apps/*'
+  - 'packages/*'
+  - 'server'
+allowBuilds:
+  argon2: true
+  esbuild: true
+  mongodb-memory-server: true
+  sqlite3@https://codeload.github.com/zhouchangsheng/node-sqlite3/tar.gz/fad17f1a7bb0bcdc3b073c5e0c8d3d559dc97b7d: true
+
+onlyBuiltDependencies:
+  - esbuild
+  - "sqlite3@https://codeload.github.com/zhouchangsheng/node-sqlite3/tar.gz/fad17f1a7bb0bcdc3b073c5e0c8d3d559dc97b7d"

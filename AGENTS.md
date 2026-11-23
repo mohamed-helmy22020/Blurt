@@ -11,3 +11,11 @@ Using the default five triage labels (`needs-triage`, `needs-info`, `ready-for-a
 ### Domain docs
 
 Single-context: `GLOSSARY.md` at the repo root and `docs/adr/`. See `docs/agents/domain.md`.
+
+### Source file size
+
+Keep every source file small and single-purpose (120 lines target, 200 line ceiling). See `docs/agents/file-size.md`.
+
+### Server architecture
+
+The server is layered: `models/` (data), `services/` (business logic), `controllers/` (HTTP), `routes/` (wiring), with `app.ts` mounting the API. See `docs/agents/server-architecture.md`.

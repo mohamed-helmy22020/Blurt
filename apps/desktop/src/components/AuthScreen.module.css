@@ -1,0 +1,153 @@
+.authShell {
+  width: min(100%, 440px);
+  margin: 0 auto;
+  padding: clamp(48px, 10vw, 96px) 24px 64px;
+}
+
+.wordmark {
+  font-family: var(--blurt-font-thought);
+  font-size: clamp(2.5rem, 6vw, 3.5rem);
+  line-height: 0.95;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  margin: 0;
+  color: var(--blurt-ink);
+}
+
+.authLead {
+  margin: 16px 0 32px;
+  font-size: 1rem;
+  line-height: 1.6;
+  color: var(--blurt-muted);
+  max-width: 34ch;
+}
+
+.authForm {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.label {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--blurt-muted);
+  letter-spacing: 0.01em;
+}
+
+.input {
+  width: 100%;
+  padding: 12px 14px;
+  font-size: 1rem;
+  line-height: 1.4;
+  color: var(--blurt-ink);
+  background: var(--blurt-surface);
+  border: 1px solid var(--blurt-rule);
+  border-radius: 10px;
+  transition: border-color 140ms ease, box-shadow 140ms ease, background-color 140ms ease;
+}
+
+.input::placeholder {
+  color: var(--blurt-placeholder);
+}
+
+.input:hover {
+  border-color: var(--blurt-rule-strong);
+}
+
+.input:focus {
+  outline: none;
+  border-color: var(--blurt-accent-ring);
+  box-shadow: 0 0 0 4px var(--blurt-accent-glow);
+}
+
+.authActions {
+  display: flex;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.primaryButton,
+.secondaryButton,
+.ghostButton {
+  font-family: var(--blurt-font-ui);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1;
+  padding: 12px 18px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, transform 120ms ease;
+}
+
+.primaryButton:active:not(:disabled),
+.secondaryButton:active:not(:disabled),
+.ghostButton:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.primaryButton {
+  background: var(--blurt-ink);
+  color: var(--blurt-on-ink);
+  border: 1px solid var(--blurt-ink);
+  flex: 1;
+}
+
+.primaryButton:hover {
+  background: var(--blurt-ink-hover);
+  border-color: var(--blurt-ink-hover);
+}
+
+.secondaryButton {
+  background: transparent;
+  color: var(--blurt-ink);
+  border: 1px solid var(--blurt-rule);
+  flex: 1;
+}
+
+.secondaryButton:hover {
+  background: var(--blurt-hover-wash);
+  border-color: var(--blurt-rule-strong);
+}
+
+.ghostButton {
+  background: transparent;
+  color: var(--blurt-muted);
+  border: none;
+  padding: 8px 0;
+  align-self: flex-start;
+  text-decoration: underline;
+  text-decoration-color: var(--blurt-rule-strong);
+  text-underline-offset: 3px;
+}
+
+.ghostButton:hover {
+  color: var(--blurt-ink);
+}
+
+.error {
+  margin: 0;
+  padding: 12px 14px;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--blurt-error);
+  background: var(--blurt-error-soft);
+  border-radius: 10px;
+}
+
+@media (max-width: 640px) {
+  .authShell {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .authActions {
+    flex-direction: column;
+  }
+}

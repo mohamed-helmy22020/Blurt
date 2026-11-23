@@ -1,0 +1,33 @@
+.wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--blurt-rule);
+  border-radius: 999px;
+  background: var(--blurt-hover-wash);
+}
+
+.option {
+  font-family: var(--blurt-font-ui);
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1;
+  padding: 6px 10px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--blurt-muted);
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.option:hover {
+  color: var(--blurt-ink);
+}
+
+.active {
+  background: var(--blurt-surface);
+  color: var(--blurt-ink);
+  box-shadow: 0 0 0 1px var(--blurt-rule-soft);
+}
