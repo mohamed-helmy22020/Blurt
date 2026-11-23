@@ -53,6 +53,20 @@ export function useAuthFlow(
     }
   }, [email, password, refresh, setAuthState, setSnapshotProgress]);
 
+  const openResetRequest = useCallback(() => {
+    setError(null);
+    setResetCode("");
+    setResetPassword("");
+    setResetMode("request");
+  }, []);
+
+  const closeReset = useCallback(() => {
+    setError(null);
+    setResetCode("");
+    setResetPassword("");
+    setResetMode("none");
+  }, []);
+
   const requestReset = useCallback(async () => {
     setError(null);
     try {
@@ -79,5 +93,6 @@ export function useAuthFlow(
     email, setEmail, password, setPassword, error, setError,
     resetMode, setResetMode, resetCode, setResetCode, resetPassword, setResetPassword,
     handleAuth, requestReset, confirmReset, clearCredentials,
+    openResetRequest, closeReset,
   };
 }

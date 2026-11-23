@@ -87,7 +87,7 @@ export function App() {
           onPasswordChange={auth.setResetPassword}
           onRequestSubmit={() => void auth.requestReset()}
           onConfirmSubmit={() => void auth.confirmReset()}
-          onBack={() => auth.setResetMode("none")}
+          onBack={auth.closeReset}
         />
       );
     }
@@ -100,7 +100,7 @@ export function App() {
         onPasswordChange={auth.setPassword}
         onLogin={() => void auth.handleAuth("login")}
         onRegister={() => void auth.handleAuth("register")}
-        onForgotPassword={() => auth.setResetMode("request")}
+        onForgotPassword={auth.openResetRequest}
       />
     );
   }
