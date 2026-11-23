@@ -64,6 +64,14 @@ export function App() {
     );
   }
 
+  if (!bootstrap.authReady) {
+    return (
+      <main className={styles.loadingShell}>
+        <p className={styles.status}>Loading…</p>
+      </main>
+    );
+  }
+
   if (bootstrap.authState !== "signed-in") {
     if (auth.resetMode !== "none") {
       return (

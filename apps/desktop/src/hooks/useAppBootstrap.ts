@@ -8,6 +8,7 @@ import { store } from "../store.js";
 export function useAppBootstrap() {
   const [thoughts, setThoughts] = useState<Thought[]>([]);
   const [authState, setAuthState] = useState(store.getAuthState());
+  const [authReady, setAuthReady] = useState(false);
   const [snapshotProgress, setSnapshotProgress] = useState<number | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [version, setVersion] = useState("");
@@ -56,6 +57,8 @@ export function useAppBootstrap() {
         await refresh();
         setSnapshotProgress(null);
       }
+    }).finally(() => {
+      setAuthReady(true);
     });
     void store.listThoughts().then(({ items }) => setThoughts(items));
     const unsubAuth = store.onAuthStateChange(setAuthState);
@@ -70,7 +73,7 @@ export function useAppBootstrap() {
   }, [refresh]);
 
   return {
-    thoughts, setThoughts, authState, setAuthState, snapshotProgress, setSnapshotProgress,
+    thoughts, setThoughts, authState, setAuthState, authReady, snapshotProgress, setSnapshotProgress,
     settingsOpen, setSettingsOpen, version, autostart, setAutostart,
     shortcut, setShortcut, refresh,
   };
