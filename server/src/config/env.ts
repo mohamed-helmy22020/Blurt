@@ -1,15 +1,17 @@
-import { z } from "zod";
 import dotenv from "dotenv";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { z } from "zod";
 
 const __dirname = fileURLToPath(new URL(".", import.meta.url));
-// Load repo-root .env first (works regardless of process cwd), then cwd .env.
-dotenv.config({ path: resolve(__dirname, "../../../.env") });
+
 dotenv.config();
+dotenv.config({ path: resolve(__dirname, "../../../.env") });
 
 const schema = z.object({
-  NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+  NODE_ENV: z
+    .enum(["development", "test", "production"])
+    .default("development"),
   PORT: z.coerce.number().default(3000),
   MONGO_URI: z.string().default("mongodb://localhost:27017/blurt"),
   JWT_SECRET: z.string().default("dev-access-secret"),
