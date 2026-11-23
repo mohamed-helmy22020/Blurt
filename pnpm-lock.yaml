@@ -78,6 +78,9 @@ importers:
       '@blurt/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@blurt/native':
+        specifier: workspace:*
+        version: link:../../packages/native
       '@blurt/ui':
         specifier: workspace:*
         version: link:../../packages/ui

@@ -15,9 +15,9 @@ export type SessionView = {
 export type SettingsScreenProps = {
   accountEmail?: string | undefined;
   sessions: SessionView[];
-  autostart: boolean;
-  onAutostartChange: (value: boolean) => void;
-  shortcut: string;
+  autostart?: boolean | undefined;
+  onAutostartChange?: (value: boolean) => void;
+  shortcut?: string | undefined;
   onShortcutChange?: (shortcut: string) => void | Promise<void>;
   shortcutError?: string | null | undefined;
   version: string;
@@ -60,29 +60,33 @@ export function SettingsScreen({
       </button>
       <h1>Settings</h1>
       <p className={styles.row}>Account: {accountEmail ?? "signed out"}</p>
-      <div className={styles.row}>
-        <span>Shortcut: {capture.recording ? "Press new shortcut…" : shortcut}</span>
-        {onShortcutChange ? (
-          <button
-            type="button"
-            className={styles.smallButton}
-            onClick={capture.toggle}
-            onKeyDown={capture.onKeyDown}
-          >
-            {capture.recording ? "Cancel" : "Change"}
-          </button>
-        ) : null}
-      </div>
+      {shortcut !== undefined ? (
+        <div className={styles.row}>
+          <span>Shortcut: {capture.recording ? "Press new shortcut…" : shortcut}</span>
+          {onShortcutChange ? (
+            <button
+              type="button"
+              className={styles.smallButton}
+              onClick={capture.toggle}
+              onKeyDown={capture.onKeyDown}
+            >
+              {capture.recording ? "Cancel" : "Change"}
+            </button>
+          ) : null}
+        </div>
+      ) : null}
       {shortcutError ? <p className={styles.error}>{shortcutError}</p> : null}
       <p className={styles.row}>Version: {version}</p>
-      <label className={styles.row}>
-        <input
-          type="checkbox"
-          checked={autostart}
-          onChange={(e) => onAutostartChange(e.target.checked)}
-        />
-        Autostart
-      </label>
+      {onAutostartChange ? (
+        <label className={styles.row}>
+          <input
+            type="checkbox"
+            checked={autostart ?? false}
+            onChange={(e) => onAutostartChange(e.target.checked)}
+          />
+          Autostart
+        </label>
+      ) : null}
       <h2>Appearance</h2>
       <ThemeToggle />
       <h2>Sessions</h2>
