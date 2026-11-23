@@ -1,40 +1,38 @@
 import { useSyncExternalStore } from "react";
+import {
+  THEME_STORAGE_KEY,
+  isThemePreference,
+  readThemePreference,
+  writeThemePreference,
+} from "./theme-storage.js";
+import type { ThemePreference } from "./theme-storage.js";
 
-export const THEME_PREFERENCES = ["system", "light", "dark"] as const;
-export type ThemePreference = (typeof THEME_PREFERENCES)[number];
+export { THEME_PREFERENCES, readThemePreference as getThemePreference } from "./theme-storage.js";
+export type { ThemePreference } from "./theme-storage.js";
 
-const STORAGE_KEY = "blurt.theme";
 const CHANGE_EVENT = "blurt:themechange";
 
-function isThemePreference(value: unknown): value is ThemePreference {
-  return typeof value === "string" && (THEME_PREFERENCES as readonly string[]).includes(value);
+function prefersDark(): boolean {
+  return (
+    typeof window !== "undefined" &&
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(prefers-color-scheme: dark)").matches
+  );
 }
 
-export function getThemePreference(): ThemePreference {
-  if (typeof localStorage === "undefined") return "system";
-  try {
-    const stored = localStorage.getItem(STORAGE_KEY);
-    return isThemePreference(stored) ? stored : "system";
-  } catch {
-    return "system";
-  }
+export function resolveTheme(preference: ThemePreference): "light" | "dark" {
+  if (preference === "system") return prefersDark() ? "dark" : "light";
+  return preference;
 }
 
 function applyPreference(preference: ThemePreference): void {
   if (typeof document === "undefined") return;
-  const root = document.documentElement;
-  if (preference === "system") root.removeAttribute("data-theme");
-  else root.setAttribute("data-theme", preference);
+  document.documentElement.setAttribute("data-theme", resolveTheme(preference));
 }
 
 export function setThemePreference(preference: ThemePreference): void {
   if (!isThemePreference(preference)) return;
-  try {
-    localStorage.setItem(STORAGE_KEY, preference);
-  } catch {
-    // Storage can be unavailable (private mode, blocked cookies); the choice
-    // still applies to this document for the current session.
-  }
+  writeThemePreference(preference);
   applyPreference(preference);
   if (typeof window !== "undefined") window.dispatchEvent(new Event(CHANGE_EVENT));
 }
@@ -50,16 +48,23 @@ function getServerSnapshot(): ThemePreference {
 }
 
 export function useThemePreference(): ThemePreference {
-  return useSyncExternalStore(subscribe, getThemePreference, getServerSnapshot);
+  return useSyncExternalStore(subscribe, readThemePreference, getServerSnapshot);
 }
 
-// Another window changed the stored preference (Tauri windows share an origin).
-// Apply it here too and let mounted toggles re-read their snapshot.
+// Keep every window in sync: another window changing storage, or the OS
+// switching appearance while the preference is "system".
 if (typeof window !== "undefined") {
   window.addEventListener("storage", (event) => {
-    if (event.key !== STORAGE_KEY) return;
-    applyPreference(getThemePreference());
+    if (event.key !== THEME_STORAGE_KEY) return;
+    applyPreference(readThemePreference());
     window.dispatchEvent(new Event(CHANGE_EVENT));
   });
-  applyPreference(getThemePreference());
+
+  window.matchMedia?.("(prefers-color-scheme: dark)")?.addEventListener?.("change", () => {
+    if (readThemePreference() !== "system") return;
+    applyPreference("system");
+    window.dispatchEvent(new Event(CHANGE_EVENT));
+  });
+
+  applyPreference(readThemePreference());
 }
