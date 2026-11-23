@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="apps/desktop/src-tauri/icons/icon.png" width="96" alt="Blurt logo">
+  <img src="assets/logo.svg" width="96" alt="Blurt logo">
 
   # Blurt
   *Personal thought capture with a calm paper-and-ink interface*
