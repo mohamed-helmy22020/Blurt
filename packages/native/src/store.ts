@@ -122,16 +122,25 @@ export class LocalBlurtStore implements BlurtStore {
     return () => this.listeners.delete(listener);
   }
 
+  private async clearLocalData(): Promise<void> {
+    this.thoughts = [];
+    this.outbox = [];
+    this.lastSeq = 0;
+    this.backend.clear();
+    await this.keychain.setSecret("blurt", "last-seq", "");
+  }
+
   async register(email: string, password: string): Promise<User> {
     if (this.authClient) {
       const tokens = await this.authClient.register(email, password);
+      const isDifferentUser = this.currentUser?.id !== tokens.user.id;
+      if (isDifferentUser) await this.clearLocalData();
       await this.keychain.setSecret("blurt", "refresh-token", tokens.refreshToken);
       await this.keychain.setSecret("blurt", "access-token", tokens.accessToken);
       await this.keychain.setSecret("blurt", "user", JSON.stringify(tokens.user));
       this.accessToken = tokens.accessToken;
       this.currentUser = tokens.user;
       this.setAuthState("signed-in");
-      void this.flushOutbox();
       return tokens.user;
     }
     const normalized = email.trim().toLowerCase();
@@ -146,13 +155,14 @@ export class LocalBlurtStore implements BlurtStore {
   async login(email: string, password: string): Promise<User> {
     if (this.authClient) {
       const tokens = await this.authClient.login(email, password);
+      const isDifferentUser = this.currentUser?.id !== tokens.user.id;
+      if (isDifferentUser) await this.clearLocalData();
       await this.keychain.setSecret("blurt", "refresh-token", tokens.refreshToken);
       await this.keychain.setSecret("blurt", "access-token", tokens.accessToken);
       await this.keychain.setSecret("blurt", "user", JSON.stringify(tokens.user));
       this.accessToken = tokens.accessToken;
       this.currentUser = tokens.user;
       this.setAuthState("signed-in");
-      void this.flushOutbox();
       return tokens.user;
     }
     const normalized = email.trim().toLowerCase();
@@ -170,6 +180,7 @@ export class LocalBlurtStore implements BlurtStore {
       await this.keychain.setSecret("blurt", "refresh-token", "");
       await this.keychain.setSecret("blurt", "access-token", "");
       await this.keychain.setSecret("blurt", "user", "");
+      await this.clearLocalData();
       this.accessToken = null;
       this.currentUser = null;
       this.setAuthState("signed-out");

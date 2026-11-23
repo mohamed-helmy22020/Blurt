@@ -40,6 +40,7 @@ export function App() {
     setError: auth.setError,
     setSessions: settings.setSessions,
     setAuthState: bootstrap.setAuthState,
+    setThoughts: bootstrap.setThoughts,
   });
 
   useKeyboardShortcuts(isCapture, search.setSearchOpen, bootstrap.setSettingsOpen, search.reset);
