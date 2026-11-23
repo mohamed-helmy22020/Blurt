@@ -81,8 +81,7 @@ describe("offline outbox", () => {
       await store.flushOutbox();
       expect(store.getPendingCount()).toBe(0);
       const { items } = await store.listThoughts();
-      expect(items).toHaveLength(1);
-      expect(items[0]!.savedLocally).toBe(false);
+      expect(items.find((item) => item.id === thought.id)).toBeUndefined();
       expect(posted).toEqual([thought.id]);
     } finally {
       globalThis.fetch = originalFetch;
