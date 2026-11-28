@@ -11,7 +11,6 @@ export function useAppBootstrap() {
   const [nextCursor, setNextCursor] = useState<string | undefined>();
   const [authState, setAuthState] = useState(store.getAuthState());
   const [authReady, setAuthReady] = useState(false);
-  const [settingsOpen, setSettingsOpen] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [online, setOnline] = useState(() => typeof navigator === "undefined" || navigator.onLine);
   const [error, setError] = useState<string | null>(null);
@@ -85,7 +84,6 @@ export function useAppBootstrap() {
 
   return {
     thoughts, setThoughts, nextCursor, authState, setAuthState, authReady,
-    settingsOpen, setSettingsOpen, loadingMore, online, error, setError,
-    refresh, loadMore, syncFromStore,
+    loadingMore, online, error, setError, refresh, loadMore, syncFromStore,
   };
 }

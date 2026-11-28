@@ -1,0 +1,51 @@
+
+.page { max-width:760px; margin:0 auto; padding:0 24px 64px; }
+.header { display:flex; align-items:center; gap:12px; padding:28px 0 8px; }
+.header img, .header svg { width:44px; height:44px; border-radius:10px; display:block; }
+.name { font-size:22px; font-weight:bold; letter-spacing:.02em; }
+.tag { margin-left:auto; font-family:ui-monospace, Menlo, monospace; font-size:12px; color:var(--blurt-muted); }
+.rule { border:none; border-top:1.5px solid var(--blurt-ink); margin:24px 0; }
+
+.hero { padding:32px 0 8px; }
+.title { font-size:clamp(38px, 7vw, 58px); line-height:1.05; margin:0 0 16px; font-weight:normal; }
+.title em { font-style:italic; }
+.lede { font-size:19px; color:var(--blurt-muted); max-width:560px; margin:0 0 24px; }
+.heroActions { display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin:0 0 28px; }
+.cta { display:inline-block; font-size:15px; line-height:1.2; background:var(--blurt-ink); color:var(--blurt-paper); border:1.5px solid var(--blurt-ink); border-radius:999px; padding:10px 20px; text-decoration:none; }
+.cta:hover { opacity:.88; }
+.heroNote { font-family:ui-monospace, Menlo, monospace; font-size:12px; color:var(--blurt-muted); }
+
+.capture { background:var(--blurt-surface); border:1.5px solid var(--blurt-ink); border-radius:14px; padding:18px; box-shadow:4px 4px 0 var(--blurt-ink); }
+.capture label { display:block; font-family:ui-monospace, Menlo, monospace; font-size:12px; text-transform:uppercase; letter-spacing:.08em; color:var(--blurt-muted); margin-bottom:10px; }
+.input { width:100%; min-height:74px; border:none; background:transparent; resize:vertical; font:inherit; font-size:18px; color:var(--blurt-ink); outline:none; }
+.input::placeholder { color:var(--blurt-muted); opacity:.8; }
+.row { display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-top:8px; }
+.button { font:inherit; font-size:15px; background:var(--blurt-ink); color:var(--blurt-paper); border:1.5px solid var(--blurt-ink); border-radius:999px; padding:9px 18px; cursor:pointer; }
+.button:hover { opacity:.88; }
+.hint { font-size:13px; color:var(--blurt-muted); }
+.hint a { color:var(--blurt-ink); text-decoration:underline; text-decoration-style:dotted; text-underline-offset:3px; }
+.slips { list-style:none; margin:16px 0 0; padding:0; display:grid; gap:10px; }
+.slip { background:var(--blurt-slip); border:1px solid var(--blurt-ink); border-radius:8px; padding:12px 14px; font-size:16px; box-shadow:2px 2px 0 var(--blurt-shadow-color); }
+.slip small { display:block; font-family:ui-monospace, Menlo, monospace; font-size:11px; color:var(--blurt-muted); margin-top:4px; }
+
+.themeToggle, .appLink { font-family:ui-monospace, Menlo, monospace; font-size:12px; background:transparent; color:var(--blurt-ink); border:1.5px solid var(--blurt-ink); border-radius:999px; padding:6px 12px; cursor:pointer; text-decoration:none; }
+.themeToggle:hover, .appLink:hover { opacity:.85; }
+.appLink { background:var(--blurt-ink); color:var(--blurt-paper); }
+.capture, .feature, .slip { transition:background-color .2s ease, color .2s ease, border-color .2s ease; }
+
+.heading { font-size:26px; font-weight:normal; margin:48px 0 8px; }
+.sub { color:var(--blurt-muted); margin:0 0 20px; }
+.features { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+@media (max-width:600px) { .features { grid-template-columns:1fr; } .tag { display:none; } }
+.feature { border:1.5px solid var(--blurt-ink); border-radius:12px; padding:16px 18px; background:var(--blurt-surface); }
+.feature h3 { margin:0 0 6px; font-size:17px; }
+.feature p { margin:0; font-size:15px; color:var(--blurt-muted); }
+
+.steps { padding-left:22px; font-size:17px; }
+.steps li { margin-bottom:10px; }
+.note { border:1.5px dashed var(--blurt-ink); border-radius:12px; padding:16px 18px; font-size:15px; color:var(--blurt-muted); }
+.note a { font-family:ui-monospace, Menlo, monospace; font-size:12px; text-decoration:underline; text-decoration-style:dotted; text-underline-offset:3px; }
+
+.footer { margin-top:56px; font-size:13px; color:var(--blurt-muted); font-family:ui-monospace, Menlo, monospace; display:flex; justify-content:space-between; gap:16px; flex-wrap:wrap; }
+.footer a { text-decoration:underline; text-decoration-style:dotted; text-underline-offset:3px; }
+.footerLinks { display:flex; gap:16px; flex-wrap:wrap; }

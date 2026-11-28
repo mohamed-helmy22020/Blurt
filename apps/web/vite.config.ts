@@ -16,6 +16,10 @@ export default defineConfig(({ mode }) => {
       "import.meta.env.VITE_API_BASE_URL": JSON.stringify(apiBaseUrl),
     },
     server: { port: 5173 },
-    build: { target: "es2021", outDir: "dist", emptyOutDir: true },
+    build: {
+      target: "es2021",
+      outDir: "dist",
+      emptyOutDir: true,
+    },
   };
 });

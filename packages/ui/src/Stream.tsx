@@ -51,17 +51,13 @@ export function Stream({ thoughts, onCopy, onDelete }: StreamProps) {
           onClick={() => onCopy?.(t)}
           aria-label={`Copy thought: ${t.text}`}
         >
-          <span className={styles.row}>
-            <time
-              className={styles.time}
-              title={new Date(t.createdAt).toLocaleString()}
-              dateTime={t.createdAt}
-            >
+          <span className={styles.text}>{t.text}</span>
+          <small className={styles.meta}>
+            <time title={new Date(t.createdAt).toLocaleString()} dateTime={t.createdAt}>
               {relativeTime(t.createdAt)}
             </time>
-            <span className={styles.text}>{t.text}</span>
-          </span>
-          {t.savedLocally ? <span className={styles.savedLocally}>saved locally</span> : null}
+            {t.savedLocally ? <span className={styles.savedLocally}> · saved locally</span> : null}
+          </small>
         </button>
         {onDelete ? (
           <button

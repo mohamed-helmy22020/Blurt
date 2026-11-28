@@ -5,7 +5,7 @@ type SetBoolean = Dispatch<SetStateAction<boolean>>;
 
 export function useKeyboardShortcuts(
   setSearchOpen: SetBoolean,
-  setSettingsOpen: SetBoolean,
+  openSettings: () => void,
   resetSearch: () => void,
 ) {
   useEffect(() => {
@@ -16,11 +16,11 @@ export function useKeyboardShortcuts(
       }
       if ((e.ctrlKey || e.metaKey) && e.key === ",") {
         e.preventDefault();
-        setSettingsOpen(true);
+        openSettings();
       }
       if (e.key === "Escape") resetSearch();
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
-  }, [setSearchOpen, setSettingsOpen, resetSearch]);
+  }, [setSearchOpen, openSettings, resetSearch]);
 }

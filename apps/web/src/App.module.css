@@ -1,7 +1,7 @@
 .shell {
   width: min(100%, var(--blurt-column));
   margin: 0 auto;
-  padding: 48px 24px 72px;
+  padding: 0 24px 64px;
 }
 
 .loadingShell {
@@ -13,35 +13,36 @@
 
 .inlineError {
   margin: 16px 0 0;
-  padding: 12px 14px;
+  padding: 10px 12px;
   font-size: 0.875rem;
   line-height: 1.5;
   color: var(--blurt-error);
   background: var(--blurt-error-soft);
-  border-radius: 10px;
+  border: 1px solid var(--blurt-error-border);
+  border-radius: var(--blurt-radius-sm);
 }
 
 .searchInput {
   width: 100%;
   margin-top: 16px;
-  padding: 12px 14px;
+  padding: 11px 12px;
   font-size: 0.9375rem;
   color: var(--blurt-ink);
-  background: var(--blurt-surface);
-  border: 1px solid var(--blurt-rule);
-  border-radius: 10px;
-  transition: border-color 140ms ease, box-shadow 140ms ease;
+  background: var(--blurt-slip);
+  border: var(--blurt-border) solid var(--blurt-ink);
+  border-radius: var(--blurt-radius-sm);
+  transition: box-shadow 140ms ease;
 }
 
 .searchInput:focus {
   outline: none;
-  border-color: var(--blurt-accent-ring);
   box-shadow: 0 0 0 4px var(--blurt-accent-glow);
 }
 
 .status {
   margin: 16px 0 0;
-  font-size: 0.875rem;
+  font-family: var(--blurt-font-mono);
+  font-size: 0.75rem;
   color: var(--blurt-muted);
 }
 
@@ -54,21 +55,21 @@
 
 .undoButton,
 .loadMoreButton {
-  font-family: var(--blurt-font-ui);
-  font-size: 0.8125rem;
-  font-weight: 500;
+  font-family: var(--blurt-font-mono);
+  font-size: 0.75rem;
+  font-weight: normal;
   color: var(--blurt-ink);
-  background: var(--blurt-surface);
-  border: 1px solid var(--blurt-rule);
+  background: transparent;
+  border: var(--blurt-border) solid var(--blurt-ink);
   border-radius: 999px;
-  padding: 7px 12px;
+  padding: 6px 12px;
   cursor: pointer;
+  transition: background-color 140ms ease;
 }
 
 .undoButton:hover,
 .loadMoreButton:hover:not(:disabled) {
-  border-color: var(--blurt-rule-strong);
-  background: var(--blurt-undo-hover);
+  background: var(--blurt-hover-wash);
 }
 
 .loadMoreButton:disabled {
@@ -82,8 +83,15 @@
   margin-top: 24px;
 }
 
+.footer {
+  margin-top: 56px;
+  font-family: var(--blurt-font-mono);
+  font-size: 0.75rem;
+  color: var(--blurt-muted);
+}
+
 @media (max-width: 640px) {
   .shell {
-    padding: 32px 16px 72px;
+    padding: 0 16px 56px;
   }
 }

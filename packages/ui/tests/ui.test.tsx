@@ -86,6 +86,22 @@ describe("ui smoke", () => {
     expect(html).toContain("https://example.com/terms");
   });
 
+  it("SettingsScreen renders legal links as buttons when navigation is handled in-app", () => {
+    const html = renderToStaticMarkup(
+      React.createElement(SettingsScreen, {
+        sessions: [],
+        version: "web",
+        onRevoke: () => {},
+        onBack: () => {},
+        onLegalNavigate: () => {},
+      }),
+    );
+    expect(html).toContain("Privacy policy");
+    expect(html).toContain("Terms");
+    expect(html).toContain('type="button"');
+    expect(html).not.toContain("href=");
+  });
+
   it("SettingsScreen renders delete account error from failed re-auth", () => {
     const html = renderToStaticMarkup(
       React.createElement(SettingsScreen, {

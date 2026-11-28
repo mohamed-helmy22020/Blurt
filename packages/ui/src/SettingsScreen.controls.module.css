@@ -1,0 +1,74 @@
+.delete {
+  margin-top: 40px;
+  padding: 18px;
+  border: var(--blurt-border) dashed var(--blurt-ink);
+  border-radius: 12px;
+}
+
+.delete h2 {
+  color: var(--blurt-error);
+  margin-top: 0;
+}
+
+.delete input {
+  width: 100%;
+  max-width: 320px;
+  margin-top: 8px;
+  padding: 10px 12px;
+  border: var(--blurt-border) solid var(--blurt-ink);
+  border-radius: var(--blurt-radius-sm);
+  background: var(--blurt-surface);
+  color: var(--blurt-ink);
+}
+
+.delete input:focus {
+  outline: none;
+  box-shadow: 0 0 0 4px var(--blurt-error-wash);
+}
+
+.danger {
+  color: var(--blurt-error) !important;
+  border-color: var(--blurt-error-border) !important;
+  margin-top: 12px;
+}
+
+.danger:hover {
+  background: var(--blurt-error-soft) !important;
+  border-color: var(--blurt-error-ring) !important;
+}
+
+.error {
+  color: var(--blurt-error);
+  font-size: 0.875rem;
+  margin: 8px 0;
+}
+
+.links {
+  margin: 32px 0;
+  font-family: var(--blurt-font-mono);
+  font-size: 0.75rem;
+}
+
+.link {
+  color: var(--blurt-muted);
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-underline-offset: 3px;
+}
+
+.link:hover {
+  color: var(--blurt-ink);
+}
+
+.linkButton {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+.sep {
+  color: var(--blurt-muted);
+}
