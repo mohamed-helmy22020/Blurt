@@ -8,10 +8,23 @@
   [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D22-3c873a?style=flat-square)](https://nodejs.org)
   [![pnpm](https://img.shields.io/badge/pnpm-10-f69220?style=flat-square)](https://pnpm.io)
 
-  [Features](#features) • [Project structure](#project-structure) • [Getting started](#getting-started) • [Configuration](#configuration) • [Deployment](#deployment)
+  [Preview](#preview) • [Features](#features) • [Project structure](#project-structure) • [Getting started](#getting-started) • [Configuration](#configuration) • [Deployment](#deployment)
 </div>
 
 Blurt is a local-first thought capture app. Jot down thoughts from a desktop capture window or the main app, keep them offline when needed, and sync them to your account when online. The interface uses a quiet "paper and ink" design focused on writing without distraction.
+
+## Preview
+
+<table>
+  <tr>
+    <td align="center"><strong>Landing</strong><br><img src="docs/images/landing.png" alt="Blurt landing page" width="480"></td>
+    <td align="center"><strong>Login / Signup</strong><br><img src="docs/images/auth.png" alt="Blurt login and signup screen" width="480"></td>
+  </tr>
+  <tr>
+    <td align="center"><strong>Thoughts</strong><br><img src="docs/images/thoughts.png" alt="Blurt thoughts home screen" width="480"></td>
+    <td align="center"><strong>Settings</strong><br><img src="docs/images/settings.png" alt="Blurt settings screen" width="480"></td>
+  </tr>
+</table>
 
 ## Features
 
