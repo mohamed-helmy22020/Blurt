@@ -1,5 +1,10 @@
-import React, { useState } from "react";
+import React from "react";
 import styles from "./SettingsScreen.module.css";
+import controlStyles from "./SettingsScreen.controls.module.css";
+import { SettingsDeleteAccount } from "./SettingsDeleteAccount.js";
+import { SettingsLegalLinks } from "./SettingsLegalLinks.js";
+import type { SettingsLegalPage } from "./SettingsLegalLinks.js";
+import { SettingsSessions } from "./SettingsSessions.js";
 import { ThemeToggle } from "./ThemeToggle.js";
 import { useShortcutCapture } from "./useShortcutCapture.js";
 
@@ -15,9 +20,9 @@ export type SessionView = {
 export type SettingsScreenProps = {
   accountEmail?: string | undefined;
   sessions: SessionView[];
-  autostart: boolean;
-  onAutostartChange: (value: boolean) => void;
-  shortcut: string;
+  autostart?: boolean | undefined;
+  onAutostartChange?: (value: boolean) => void;
+  shortcut?: string | undefined;
   onShortcutChange?: (shortcut: string) => void | Promise<void>;
   shortcutError?: string | null | undefined;
   version: string;
@@ -28,6 +33,7 @@ export type SettingsScreenProps = {
   deleteError?: string | null | undefined;
   privacyHref?: string;
   termsHref?: string;
+  onLegalNavigate?: (page: SettingsLegalPage) => void;
 };
 
 export function SettingsScreen({
@@ -46,13 +52,9 @@ export function SettingsScreen({
   deleteError,
   privacyHref,
   termsHref,
+  onLegalNavigate,
 }: SettingsScreenProps) {
-  const [deletePassword, setDeletePassword] = useState("");
   const capture = useShortcutCapture(onShortcutChange);
-  const handleDeleteAccount = () => {
-    if (!onDeleteAccount) return;
-    void onDeleteAccount(deletePassword);
-  };
   return (
     <div className={styles.wrap}>
       <button type="button" onClick={onBack}>
@@ -60,43 +62,37 @@ export function SettingsScreen({
       </button>
       <h1>Settings</h1>
       <p className={styles.row}>Account: {accountEmail ?? "signed out"}</p>
-      <div className={styles.row}>
-        <span>Shortcut: {capture.recording ? "Press new shortcut…" : shortcut}</span>
-        {onShortcutChange ? (
-          <button
-            type="button"
-            className={styles.smallButton}
-            onClick={capture.toggle}
-            onKeyDown={capture.onKeyDown}
-          >
-            {capture.recording ? "Cancel" : "Change"}
-          </button>
-        ) : null}
-      </div>
-      {shortcutError ? <p className={styles.error}>{shortcutError}</p> : null}
+      {shortcut !== undefined ? (
+        <div className={styles.row}>
+          <span>Shortcut: {capture.recording ? "Press new shortcut…" : shortcut}</span>
+          {onShortcutChange ? (
+            <button
+              type="button"
+              className={styles.smallButton}
+              onClick={capture.toggle}
+              onKeyDown={capture.onKeyDown}
+            >
+              {capture.recording ? "Cancel" : "Change"}
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+      {shortcutError ? <p className={controlStyles.error}>{shortcutError}</p> : null}
       <p className={styles.row}>Version: {version}</p>
-      <label className={styles.row}>
-        <input
-          type="checkbox"
-          checked={autostart}
-          onChange={(e) => onAutostartChange(e.target.checked)}
-        />
-        Autostart
-      </label>
+      {onAutostartChange ? (
+        <label className={styles.row}>
+          <input
+            type="checkbox"
+            checked={autostart ?? false}
+            onChange={(e) => onAutostartChange(e.target.checked)}
+          />
+          Autostart
+        </label>
+      ) : null}
       <h2>Appearance</h2>
       <ThemeToggle />
       <h2>Sessions</h2>
-      <ul className={styles.list}>
-        {sessions.map((s) => (
-          <li key={s.id} className={styles.session}>
-            <span>{s.userAgent}</span>
-            <span className={styles.meta}>last used {new Date(s.lastUsedAt).toLocaleString()}</span>
-            <button type="button" onClick={() => onRevoke(s.id)}>
-              Revoke
-            </button>
-          </li>
-        ))}
-      </ul>
+      <SettingsSessions sessions={sessions} onRevoke={onRevoke} />
       {onExport ? (
         <div className={styles.row}>
           <button type="button" onClick={() => onExport("json")}>
@@ -110,35 +106,12 @@ export function SettingsScreen({
           </button>
         </div>
       ) : null}
-      {onDeleteAccount ? (
-        <section className={styles.delete}>
-          <h2>Delete account</h2>
-          <p className={styles.row}>
-            This permanently deletes your account, thoughts, sessions, and local data. This cannot be undone.
-          </p>
-          <label className={styles.row} htmlFor="delete-account-password">
-            <span>Confirm with your password</span>
-            <input
-              id="delete-account-password"
-              type="password"
-              placeholder="Password"
-              value={deletePassword}
-              onChange={(e) => setDeletePassword(e.target.value)}
-            />
-          </label>
-          {deleteError ? <p className={styles.error}>{deleteError}</p> : null}
-          <button type="button" className={styles.danger} onClick={handleDeleteAccount}>
-            Delete account
-          </button>
-        </section>
-      ) : null}
-      {(privacyHref || termsHref) ? (
-        <nav className={styles.links}>
-          {privacyHref ? <a className={styles.link} href={privacyHref}>Privacy policy</a> : null}
-          {privacyHref && termsHref ? <span className={styles.sep} aria-hidden="true"> · </span> : null}
-          {termsHref ? <a className={styles.link} href={termsHref}>Terms</a> : null}
-        </nav>
-      ) : null}
+      <SettingsDeleteAccount onDelete={onDeleteAccount} error={deleteError} />
+      <SettingsLegalLinks
+        privacyHref={privacyHref}
+        termsHref={termsHref}
+        onNavigate={onLegalNavigate}
+      />
     </div>
   );
 }

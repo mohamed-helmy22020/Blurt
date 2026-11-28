@@ -37,7 +37,11 @@ export function CaptureBox({ onSave, disabled }: CaptureBoxProps) {
 
   return (
     <div className={styles.wrap}>
+      <label className={styles.label} htmlFor="blurt-capture">
+        New thought
+      </label>
       <textarea
+        id="blurt-capture"
         ref={ref}
         className={styles.box}
         value={text}
@@ -46,17 +50,19 @@ export function CaptureBox({ onSave, disabled }: CaptureBoxProps) {
         onChange={(e) => setText(e.target.value)}
         onKeyDown={handleKeyDown}
         placeholder="Blurt a thought…"
-        aria-label="Thought"
         autoFocus
       />
-      <button
-        type="button"
-        className={`${styles.save} ${justSaved ? styles.pulsing : ""}`}
-        disabled={disabled || saving || !text.trim()}
-        onClick={() => void submitSave()}
-      >
-        Save
-      </button>
+      <div className={styles.row}>
+        <button
+          type="button"
+          className={`${styles.save} ${justSaved ? styles.pulsing : ""}`}
+          disabled={disabled || saving || !text.trim()}
+          onClick={() => void submitSave()}
+        >
+          Save
+        </button>
+        <span className={styles.hint}>Ctrl / ⌘ + Enter to save</span>
+      </div>
     </div>
   );
 }

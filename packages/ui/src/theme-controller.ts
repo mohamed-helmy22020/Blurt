@@ -27,7 +27,11 @@ export function resolveTheme(preference: ThemePreference): "light" | "dark" {
 
 function applyPreference(preference: ThemePreference): void {
   if (typeof document === "undefined") return;
-  document.documentElement.setAttribute("data-theme", resolveTheme(preference));
+  const theme = resolveTheme(preference);
+  document.documentElement.setAttribute("data-theme", theme);
+  const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+  const paper = getComputedStyle(document.documentElement).getPropertyValue("--blurt-paper").trim();
+  if (meta && paper) meta.content = paper;
 }
 
 export function setThemePreference(preference: ThemePreference): void {

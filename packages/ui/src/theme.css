@@ -1,5 +1,4 @@
 /* Blurt design system — paper, ink, and a clear column for thought. */
-@import "./theme-fonts.css";
 @import "./theme-tokens.css";
 
 *,
@@ -20,14 +19,22 @@ html {
 
 body {
   margin: 0;
-  background:
-    radial-gradient(1200px 500px at 50% -10%, var(--blurt-page-glow), transparent 70%),
-    linear-gradient(180deg, var(--blurt-page-top) 0%, var(--blurt-paper) 100%);
+  background: var(--blurt-paper);
   color: var(--blurt-ink);
   font-family: var(--blurt-font-ui);
-  line-height: 1.5;
+  line-height: 1.55;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+h1,
+h2,
+h3 {
+  font-weight: normal;
+}
+
+a {
+  color: var(--blurt-ink);
 }
 
 button,
@@ -41,12 +48,12 @@ button {
 }
 
 ::selection {
-  background: var(--blurt-ink-blue-soft);
-  color: var(--blurt-ink);
+  background: var(--blurt-ink);
+  color: var(--blurt-paper);
 }
 
 :focus-visible {
-  outline: 2px solid var(--blurt-ink-blue);
+  outline: 2px solid var(--blurt-ink);
   outline-offset: 2px;
 }
 

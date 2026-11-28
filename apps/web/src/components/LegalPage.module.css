@@ -1,0 +1,10 @@
+.page { max-width: 680px; margin: 0 auto; padding: 28px 24px 64px; }
+.brand { display: inline-flex; align-items: center; gap: 12px; color: var(--blurt-ink); text-decoration: none; }
+.brand img { width: 36px; height: 36px; border-radius: 8px; display: block; }
+.brand span { font-size: 20px; font-weight: bold; letter-spacing: 0.02em; }
+.rule { border: none; border-top: var(--blurt-border) solid var(--blurt-rule); margin: 20px 0 32px; }
+.title { font-size: clamp(28px, 5vw, 36px); font-weight: normal; margin: 0 0 8px; }
+.heading { font-size: 21px; font-weight: normal; margin: 32px 0 8px; }
+.body { font-size: 16px; }
+.back { margin-top: 48px; font-family: var(--blurt-font-mono); font-size: 12px; color: var(--blurt-muted); }
+.back a { color: var(--blurt-ink); text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 3px; }

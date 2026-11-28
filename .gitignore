@@ -4,6 +4,9 @@ build
 target
 .turbo
 .env
+.env.*
+!.env.example
+!.env.production.example
 *.local
 apps/desktop/src-tauri/target
 coverage

@@ -1,5 +1,5 @@
 import React from "react";
-import styles from "./PasswordResetRequestScreen.module.css";
+import styles from "./PasswordResetScreen.module.css";
 
 export type PasswordResetRequestScreenProps = {
   email: string;

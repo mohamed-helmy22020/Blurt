@@ -60,8 +60,27 @@ Copy the example env file and adjust values:
 cp .env.example .env
 ```
 
+All builds and the server read env files from the repository root. You can keep
+development and production values separate with mode-specific files:
+
+| File | Used by |
+| --- | --- |
+| `.env` | Fallback for every mode |
+| `.env.development` | `pnpm dev`, `vite dev` |
+| `.env.production` | `vite build`, `pnpm --filter @blurt/server start` with `NODE_ENV=production` |
+| `.env.local` / `.env.production.local` | Local overrides (gitignored) |
+
+Vite loads `.env`, `.env.local`, then the mode-specific file. The server loads
+`.env.${NODE_ENV}` before `.env`. Real environment variables always take
+precedence over file values.
+
+```bash
+cp .env.example .env.development
+cp .env.production.example .env.production
+```
+
 > [!IMPORTANT]
-> Set `JWT_SECRET`, `JWT_REFRESH_SECRET`, and SMTP credentials before running in production. The desktop build reads `VITE_API_BASE_URL` (or `API_BASE_URL`) from the repo-root `.env`.
+> Set `JWT_SECRET`, `JWT_REFRESH_SECRET`, and SMTP credentials before running in production. The desktop and web builds bake in `VITE_API_BASE_URL` (or `API_BASE_URL`) from the repo-root env files.
 
 ### Run
 
@@ -115,11 +134,23 @@ Key environment variables (see `.env.example`):
 
 ### Server with Docker Compose
 
+Development uses the repo-root `.env`:
+
 ```bash
 docker compose up -d
 ```
 
-This starts MongoDB and the API server using the repo-root `.env`.
+Production uses `.env.production` through the override file:
+
+```bash
+cp .env.production.example .env.production
+# edit .env.production first
+docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+```
+
+> [!TIP]
+> You can also run the server without Compose and supply secrets directly via
+> environment variables: `NODE_ENV=production pnpm --filter @blurt/server start`.
 
 ### Desktop releases
 

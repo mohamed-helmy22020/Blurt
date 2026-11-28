@@ -3,15 +3,15 @@
   align-items: center;
   gap: 2px;
   padding: 2px;
-  border: 1px solid var(--blurt-rule);
+  border: var(--blurt-border) solid var(--blurt-ink);
   border-radius: 999px;
-  background: var(--blurt-hover-wash);
+  background: transparent;
 }
 
 .option {
-  font-family: var(--blurt-font-ui);
+  font-family: var(--blurt-font-mono);
   font-size: 0.75rem;
-  font-weight: 500;
+  font-weight: normal;
   line-height: 1;
   padding: 6px 10px;
   border: none;
@@ -27,7 +27,6 @@
 }
 
 .active {
-  background: var(--blurt-surface);
-  color: var(--blurt-ink);
-  box-shadow: 0 0 0 1px var(--blurt-rule-soft);
+  background: var(--blurt-ink);
+  color: var(--blurt-paper);
 }

@@ -1,12 +1,26 @@
 import dotenv from "dotenv";
+import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { z } from "zod";
 
 const __dirname = fileURLToPath(new URL(".", import.meta.url));
+const repoRoot = resolve(__dirname, "../../..");
+const mode = process.env.NODE_ENV ?? "development";
 
-dotenv.config();
-dotenv.config({ path: resolve(__dirname, "../../../.env") });
+// Precedence: real process env > mode-specific file > base file.
+// dotenv does not override variables that are already set, so load the
+// highest-priority files first. This lets production use .env.production while
+// development keeps using .env (or .env.development).
+const envFiles = [
+  resolve(repoRoot, `.env.${mode}`),
+  resolve(repoRoot, ".env"),
+  resolve(process.cwd(), `.env.${mode}`),
+  resolve(process.cwd(), ".env"),
+];
+for (const file of envFiles) {
+  if (existsSync(file)) dotenv.config({ path: file });
+}
 
 const schema = z.object({
   NODE_ENV: z
