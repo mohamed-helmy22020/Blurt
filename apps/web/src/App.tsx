@@ -39,7 +39,7 @@ export function App() {
     clearCredentials: auth.clearCredentials,
   });
 
-  useKeyboardShortcuts(search.setSearchOpen, routes.openSettings, search.reset);
+  useKeyboardShortcuts(search.focusSearch, routes.openSettings, search.reset);
 
   if (routes.redirect) return <Navigate to={routes.redirect} replace />;
 
@@ -116,7 +116,7 @@ export function App() {
         loadingMore: bootstrap.loadingMore,
       }}
       search={{
-        open: search.searchOpen,
+        inputRef: search.inputRef,
         query: search.searchQuery,
         results: search.searchResults,
         onQueryChange: search.setSearchQuery,
@@ -124,6 +124,7 @@ export function App() {
       actions={{
         onSave: thoughts.handleSave,
         onCopy: thoughts.handleCopy,
+        copiedId: thoughts.copiedId,
         onDelete: thoughts.handleDelete,
         onUndo: thoughts.handleUndo,
         onLoadMore: () => void bootstrap.loadMore(),

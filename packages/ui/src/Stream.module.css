@@ -76,6 +76,17 @@
   color: var(--blurt-note-ink);
 }
 
+.copied {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 6px;
+  font-family: var(--blurt-font-mono);
+  font-size: 0.625rem;
+  color: var(--blurt-note-ink);
+  background: var(--blurt-note-bg);
+  border-radius: 999px;
+}
+
 .delete {
   font-family: var(--blurt-font-mono);
   font-size: 0.6875rem;

@@ -1,10 +1,7 @@
 import { useEffect } from "react";
-import type { Dispatch, SetStateAction } from "react";
-
-type SetBoolean = Dispatch<SetStateAction<boolean>>;
 
 export function useKeyboardShortcuts(
-  setSearchOpen: SetBoolean,
+  focusSearch: () => void,
   openSettings: () => void,
   resetSearch: () => void,
 ) {
@@ -12,7 +9,7 @@ export function useKeyboardShortcuts(
     const handler = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "f") {
         e.preventDefault();
-        setSearchOpen(true);
+        focusSearch();
       }
       if ((e.ctrlKey || e.metaKey) && e.key === ",") {
         e.preventDefault();
@@ -22,5 +19,5 @@ export function useKeyboardShortcuts(
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
-  }, [setSearchOpen, openSettings, resetSearch]);
+  }, [focusSearch, openSettings, resetSearch]);
 }

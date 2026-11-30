@@ -1,4 +1,5 @@
 import React from "react";
+import type { RefObject } from "react";
 import type { Thought } from "@blurt/core";
 import { CaptureBox, EmptyState, Stream } from "@blurt/ui";
 import { AppHeader } from "./AppHeader.js";
@@ -13,7 +14,7 @@ type Status = {
 };
 
 type Search = {
-  open: boolean;
+  inputRef: RefObject<HTMLInputElement>;
   query: string;
   results: Thought[] | null;
   onQueryChange: (value: string) => void;
@@ -22,6 +23,7 @@ type Search = {
 type Actions = {
   onSave: (value: string) => void | Promise<void>;
   onCopy: (thought: Thought) => void;
+  copiedId: string | null;
   onDelete: (id: string) => void;
   onUndo: (id: string) => void;
   onLoadMore: () => void;
@@ -51,17 +53,15 @@ export function ThoughtsView({ thoughts, pendingDeletes, status, search, actions
             : "Changes will sync when you are back online."}
         </p>
       ) : null}
-      {search.open ? (
-        <input
-          autoFocus
-          className={styles.searchInput}
-          type="search"
-          placeholder="Search loaded thoughts"
-          aria-label="Search thoughts"
-          value={search.query}
-          onChange={(e) => search.onQueryChange(e.target.value)}
-        />
-      ) : null}
+      <input
+        ref={search.inputRef}
+        className={styles.searchInput}
+        type="search"
+        placeholder="Search loaded thoughts"
+        aria-label="Search thoughts"
+        value={search.query}
+        onChange={(e) => search.onQueryChange(e.target.value)}
+      />
       {pendingDeletes.size > 0 ? (
         <div className={styles.undoBar}>
           {Array.from(pendingDeletes.keys()).map((id) => (
@@ -72,7 +72,12 @@ export function ThoughtsView({ thoughts, pendingDeletes, status, search, actions
         </div>
       ) : null}
       {thoughts.length === 0 && pendingDeletes.size === 0 ? <EmptyState /> : null}
-      <Stream thoughts={thoughts} onCopy={actions.onCopy} onDelete={actions.onDelete} />
+      <Stream
+        thoughts={thoughts}
+        onCopy={actions.onCopy}
+        onDelete={actions.onDelete}
+        copiedId={actions.copiedId}
+      />
       {status.nextCursor && !search.results ? (
         <div className={styles.loadMoreRow}>
           <button

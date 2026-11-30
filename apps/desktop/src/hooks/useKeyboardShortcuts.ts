@@ -6,7 +6,7 @@ type SetBoolean = Dispatch<SetStateAction<boolean>>;
 
 export function useKeyboardShortcuts(
   isCapture: boolean,
-  setSearchOpen: SetBoolean,
+  focusSearch: () => void,
   setSettingsOpen: SetBoolean,
   resetSearch: () => void,
 ) {
@@ -14,7 +14,7 @@ export function useKeyboardShortcuts(
     const handler = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "f") {
         e.preventDefault();
-        setSearchOpen(true);
+        focusSearch();
       }
       if ((e.ctrlKey || e.metaKey) && e.key === ",") {
         e.preventDefault();
@@ -30,5 +30,5 @@ export function useKeyboardShortcuts(
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
-  }, [isCapture, setSearchOpen, setSettingsOpen, resetSearch]);
+  }, [isCapture, focusSearch, setSettingsOpen, resetSearch]);
 }

@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { Dispatch, SetStateAction } from "react";
 import type { Thought } from "@blurt/core";
 import { invoke } from "@tauri-apps/api/core";
@@ -6,6 +6,7 @@ import { emit } from "@tauri-apps/api/event";
 import { store } from "../store.js";
 
 const UNDO_WINDOW_MS = 5000;
+const COPIED_FEEDBACK_MS = 1500;
 
 export function useThoughtActions(
   thoughts: Thought[],
@@ -59,13 +60,27 @@ export function useThoughtActions(
     });
   }, [pendingDeletes, setThoughts, setPendingDeletes]);
 
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const copyTimer = useRef<number | null>(null);
+
+  useEffect(() => () => {
+    if (copyTimer.current !== null) window.clearTimeout(copyTimer.current);
+  }, []);
+
   const handleCopy = useCallback(async (thought: Thought) => {
     try {
       await navigator.clipboard.writeText(thought.text);
     } catch {
-      // ignore
+      // Clipboard permission denied; don't claim the copy succeeded.
+      return;
     }
+    setCopiedId(thought.id);
+    if (copyTimer.current !== null) window.clearTimeout(copyTimer.current);
+    copyTimer.current = window.setTimeout(() => {
+      setCopiedId(null);
+      copyTimer.current = null;
+    }, COPIED_FEEDBACK_MS);
   }, []);
 
-  return { handleSave, handleDelete, handleUndo, handleCopy };
+  return { handleSave, handleDelete, handleUndo, handleCopy, copiedId };
 }

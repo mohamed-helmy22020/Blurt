@@ -6,6 +6,7 @@ export type StreamProps = {
   thoughts: Thought[];
   onCopy?: (thought: Thought) => void;
   onDelete?: (id: string) => void;
+  copiedId?: string | null;
 };
 
 function dayLabel(iso: string): string {
@@ -28,7 +29,7 @@ function relativeTime(iso: string): string {
   return `${days}d ago`;
 }
 
-export function Stream({ thoughts, onCopy, onDelete }: StreamProps) {
+export function Stream({ thoughts, onCopy, onDelete, copiedId }: StreamProps) {
   const sorted = thoughts;
 
   let currentDay = "";
@@ -57,6 +58,11 @@ export function Stream({ thoughts, onCopy, onDelete }: StreamProps) {
               {relativeTime(t.createdAt)}
             </time>
             {t.savedLocally ? <span className={styles.savedLocally}> · saved locally</span> : null}
+            {copiedId === t.id ? (
+              <span className={styles.copied} role="status">
+                Copied to clipboard
+              </span>
+            ) : null}
           </small>
         </button>
         {onDelete ? (

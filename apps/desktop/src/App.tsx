@@ -29,7 +29,7 @@ export function App() {
   const bootstrap = useAppBootstrap();
   const settings = useDesktopSettings(bootstrap.settingsOpen, bootstrap.authState);
   const auth = useAuthFlow(bootstrap.setAuthState, bootstrap.setSnapshotProgress, bootstrap.refresh);
-  const search = useSearch();
+  const search = useSearch(bootstrap.thoughts);
   const thoughts = useThoughtActions(
     bootstrap.thoughts, bootstrap.setThoughts, pendingDeletes, setPendingDeletes, isCapture, bootstrap.refresh,
   );
@@ -45,7 +45,7 @@ export function App() {
     clearCredentials: auth.clearCredentials,
   });
 
-  useKeyboardShortcuts(isCapture, search.setSearchOpen, bootstrap.setSettingsOpen, search.reset);
+  useKeyboardShortcuts(isCapture, search.focusSearch, bootstrap.setSettingsOpen, search.reset);
 
   if (isCapture) {
     return (
@@ -135,17 +135,15 @@ export function App() {
       />
       <CaptureBox onSave={thoughts.handleSave} />
       {auth.error ? <p className={styles.inlineError}>{auth.error}</p> : null}
-      {search.searchOpen ? (
-        <input
-          autoFocus
-          className={styles.searchInput}
-          type="search"
-          placeholder="Search thoughts"
-          aria-label="Search thoughts"
-          value={search.searchQuery}
-          onChange={(e) => search.setSearchQuery(e.target.value)}
-        />
-      ) : null}
+      <input
+        ref={search.inputRef}
+        className={styles.searchInput}
+        type="search"
+        placeholder="Search thoughts"
+        aria-label="Search thoughts"
+        value={search.searchQuery}
+        onChange={(e) => search.setSearchQuery(e.target.value)}
+      />
       {bootstrap.snapshotProgress !== null ? (
         <p className={styles.status}>Downloading snapshot… {bootstrap.snapshotProgress} thoughts</p>
       ) : null}
@@ -161,7 +159,14 @@ export function App() {
       {(() => {
         const list = search.searchResults ?? bootstrap.thoughts;
         if (list.length === 0 && pendingDeletes.size === 0) return <EmptyState />;
-        return <Stream thoughts={list} onCopy={thoughts.handleCopy} onDelete={thoughts.handleDelete} />;
+        return (
+          <Stream
+            thoughts={list}
+            onCopy={thoughts.handleCopy}
+            onDelete={thoughts.handleDelete}
+            copiedId={thoughts.copiedId}
+          />
+        );
       })()}
     </main>
   );

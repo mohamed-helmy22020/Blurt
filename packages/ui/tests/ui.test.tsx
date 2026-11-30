@@ -160,4 +160,17 @@ describe("ui smoke", () => {
     expect(html).toContain("hello thought");
     expect(html).toContain("aria-label");
   });
+
+  it("Stream shows copy feedback only for the copied thought", () => {
+    const iso = new Date().toISOString();
+    const thoughts = [
+      { id: "1", text: "first", createdAt: iso },
+      { id: "2", text: "second", createdAt: iso },
+    ];
+    const html = renderToStaticMarkup(
+      React.createElement(Stream, { thoughts, copiedId: "2" }),
+    );
+    expect(html.match(/Copied to clipboard/g)).toHaveLength(1);
+    expect(html).toContain('role="status"');
+  });
 });

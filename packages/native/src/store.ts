@@ -1,5 +1,5 @@
 import type { AuthState, BlurtStore, ExportFormat, ListResult, SessionInfo, Thought, User } from "@blurt/core";
-import { formatThoughtsChronologically } from "@blurt/core";
+import { formatThoughtsChronologically, searchThoughts as searchThoughtsHelper } from "@blurt/core";
 import { InMemoryKeychain, InMemoryStorageBackend, type Keychain, type OutboxItem, type StorageBackend } from "./storage.js";
 import type { AuthClient, AuthTokens } from "./auth.js";
 
@@ -334,18 +334,15 @@ export class LocalBlurtStore implements BlurtStore {
   }
 
   async searchThoughts(query: string): Promise<Thought[]> {
-    const persisted = this.backend.searchThoughts(query, 50);
-    const combined = [...persisted];
-    const seen = new Set(combined.map((t) => t.id));
-    for (const item of this.outbox) {
-      const t = item.thought;
-      if (seen.has(t.id)) continue;
-      if (t.text.normalize("NFC").toLowerCase().includes(query.normalize("NFC").toLowerCase())) {
-        seen.add(t.id);
-        combined.push(t);
-      }
-    }
-    return combined.slice(0, 50);
+    // In-memory thoughts are authoritative: a thought that synced successfully is
+    // no longer in the local backend or outbox until the app reloads.
+    const candidates = [
+      ...this.thoughts,
+      ...this.backend.searchThoughts(query, 50),
+      ...this.outbox.map((item) => item.thought),
+    ];
+    candidates.sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id));
+    return searchThoughtsHelper(candidates, query, 50);
   }
 
   async sync(): Promise<void> {
