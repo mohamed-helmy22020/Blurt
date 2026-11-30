@@ -16,6 +16,17 @@ export function useThoughtActions(
   isCapture: boolean,
   refresh: () => Promise<void>,
 ) {
+  const deleteTimers = useRef(new Map<string, number>());
+  const committing = useRef(new Set<string>());
+
+  useEffect(() => {
+    const timers = deleteTimers.current;
+    return () => {
+      for (const timer of timers.values()) window.clearTimeout(timer);
+      timers.clear();
+    };
+  }, []);
+
   const handleSave = useCallback(async (text: string) => {
     const thought = await store.saveThought(text, crypto.randomUUID());
     await refresh();
@@ -35,12 +46,15 @@ export function useThoughtActions(
 
   const handleDelete = useCallback((id: string) => {
     const target = thoughts.find((t) => t.id === id);
-    if (!target) return;
+    if (!target || deleteTimers.current.has(id)) return;
     setThoughts((prev) => prev.filter((t) => t.id !== id));
     setPendingDeletes((prev) => new Map(prev).set(id, target));
-    window.setTimeout(() => {
+    const timer = window.setTimeout(() => {
+      deleteTimers.current.delete(id);
+      committing.current.add(id);
       // Refresh after the store delete so search snapshots drop the thought too.
       void store.deleteThought(id).then(refresh).catch(() => {}).finally(() => {
+        committing.current.delete(id);
         setPendingDeletes((prev) => {
           const next = new Map(prev);
           next.delete(id);
@@ -48,12 +62,25 @@ export function useThoughtActions(
         });
       });
     }, UNDO_WINDOW_MS);
+    deleteTimers.current.set(id, timer);
   }, [thoughts, setThoughts, setPendingDeletes, refresh]);
 
   const handleUndo = useCallback((id: string) => {
     const target = pendingDeletes.get(id);
     if (!target) return;
-    setThoughts((prev) => [target, ...prev]);
+    if (committing.current.has(id)) {
+      // The delete is already in flight and cannot be reversed.
+      setPendingDeletes((prev) => {
+        const next = new Map(prev);
+        next.delete(id);
+        return next;
+      });
+      return;
+    }
+    const timer = deleteTimers.current.get(id);
+    if (timer !== undefined) window.clearTimeout(timer);
+    deleteTimers.current.delete(id);
+    setThoughts((prev) => [target, ...prev.filter((t) => t.id !== id)]);
     setPendingDeletes((prev) => {
       const next = new Map(prev);
       next.delete(id);

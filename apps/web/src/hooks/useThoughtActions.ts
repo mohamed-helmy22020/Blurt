@@ -14,6 +14,7 @@ export function useThoughtActions(
   setPendingDeletes: Dispatch<SetStateAction<Map<string, Thought>>>,
 ) {
   const timers = useRef(new Map<string, number>());
+  const committing = useRef(new Set<string>());
 
   useEffect(() => {
     const running = timers.current;
@@ -35,8 +36,10 @@ export function useThoughtActions(
     setPendingDeletes((prev) => new Map(prev).set(id, target));
     const timer = window.setTimeout(() => {
       timers.current.delete(id);
+      committing.current.add(id);
       // Refresh after the store delete so search snapshots drop the thought too.
       void store.deleteThought(id).then(syncFromStore).catch(() => {}).finally(() => {
+        committing.current.delete(id);
         setPendingDeletes((prev) => {
           const next = new Map(prev);
           next.delete(id);
@@ -50,6 +53,15 @@ export function useThoughtActions(
   const handleUndo = useCallback((id: string) => {
     const target = pendingDeletes.get(id);
     if (!target) return;
+    if (committing.current.has(id)) {
+      // The delete is already in flight and cannot be reversed.
+      setPendingDeletes((prev) => {
+        const next = new Map(prev);
+        next.delete(id);
+        return next;
+      });
+      return;
+    }
     const timer = timers.current.get(id);
     if (timer !== undefined) window.clearTimeout(timer);
     timers.current.delete(id);
