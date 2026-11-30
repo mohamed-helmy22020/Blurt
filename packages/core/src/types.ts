@@ -21,6 +21,7 @@ export type SessionInfo = {
   expiresAt: string;
   revokedAt?: string;
   lastUsedAt: string;
+  current?: boolean;
 };
 
 export type ExportFormat = "json" | "markdown" | "text";

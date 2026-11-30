@@ -80,8 +80,12 @@ export class AuthService {
       lastUsedAt: new Date().toISOString(),
     };
     if (session.userAgent) rotated.userAgent = session.userAgent;
-    await this.sessions.create(rotated);
-    return { accessToken: signAccessToken(user.id), refreshToken: newRefresh, user: { id: user.id, email: user.email } };
+    const rotatedSession = await this.sessions.create(rotated);
+    return {
+      accessToken: signAccessToken(user.id, rotatedSession.id),
+      refreshToken: newRefresh,
+      user: { id: user.id, email: user.email },
+    };
   }
 
   async logout(refreshToken: string): Promise<void> {
@@ -112,7 +116,11 @@ export class AuthService {
       lastUsedAt: new Date().toISOString(),
     };
     if (userAgent) created.userAgent = userAgent;
-    await this.sessions.create(created);
-    return { accessToken: signAccessToken(user.id), refreshToken, user: { id: user.id, email: user.email } };
+    const session = await this.sessions.create(created);
+    return {
+      accessToken: signAccessToken(user.id, session.id),
+      refreshToken,
+      user: { id: user.id, email: user.email },
+    };
   }
 }

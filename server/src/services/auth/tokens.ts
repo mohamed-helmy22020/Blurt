@@ -21,6 +21,6 @@ export function refreshExpiry(): string {
   return new Date(Date.now() + REFRESH_TTL_MS).toISOString();
 }
 
-export function signAccessToken(userId: string): string {
-  return jwt.sign({ sub: userId }, env.JWT_SECRET, { expiresIn: ACCESS_TTL });
+export function signAccessToken(userId: string, sessionId: string): string {
+  return jwt.sign({ sub: userId, sid: sessionId }, env.JWT_SECRET, { expiresIn: ACCESS_TTL });
 }

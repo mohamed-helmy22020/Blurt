@@ -12,7 +12,7 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
   }
   const token = header.slice(7);
   try {
-    const payload = jwt.verify(token, env.JWT_SECRET) as { sub: string };
+    const payload = jwt.verify(token, env.JWT_SECRET) as { sub: string; sid?: string };
     const repos = req.app.locals.repos as ReposWithUsers | undefined;
     if (repos?.users) {
       const user = await repos.users.findById(payload.sub);
@@ -22,6 +22,7 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
       }
     }
     req.userId = payload.sub;
+    req.sessionId = payload.sid;
     next();
   } catch {
     res.status(401).json({ error: { code: "unauthorized", message: "Invalid token" } });
@@ -31,5 +32,6 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
 declare module "express" {
   interface Request {
     userId?: string;
+    sessionId?: string | undefined;
   }
 }

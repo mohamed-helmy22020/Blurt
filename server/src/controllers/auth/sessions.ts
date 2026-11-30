@@ -9,15 +9,17 @@ export function createSessionController({ sessions }: SessionControllerDeps): Ro
 
   router.get("/", requireAuth, async (req, res) => {
     const userId = (req as { userId?: string }).userId!;
+    const sessionId = (req as { sessionId?: string }).sessionId;
     const list = await sessions.listByUser(userId);
     res.json({
-      sessions: list.map((s) => ({
+      // Revoked sessions must not reappear in the list after a reload.
+      sessions: list.filter((s) => !s.revokedAt).map((s) => ({
         id: s.id,
         userAgent: s.userAgent ?? "unknown",
         createdAt: s.createdAt,
         expiresAt: s.expiresAt,
-        revokedAt: s.revokedAt,
         lastUsedAt: s.lastUsedAt ?? s.createdAt,
+        current: s.id === sessionId,
       })),
     });
   });
