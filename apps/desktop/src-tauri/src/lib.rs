@@ -162,7 +162,13 @@ pub fn run() {
             let settings_item = MenuItem::with_id(app, "settings", "Settings", true, None::<&str>)?;
             let quit_item = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&open_item, &new_item, &settings_item, &quit_item])?;
-            let tray = TrayIconBuilder::new()
+            // Without an explicit icon, Linux AppIndicators render a generic three-dots
+            // placeholder in the panel instead of the app icon.
+            let mut tray_builder = TrayIconBuilder::new();
+            if let Some(icon) = app.handle().default_window_icon().cloned() {
+                tray_builder = tray_builder.icon(icon);
+            }
+            let tray = tray_builder
                 .menu(&menu)
                 .on_menu_event(|app, event| match event.id.as_ref() {
                     "open" => show_main(app),
