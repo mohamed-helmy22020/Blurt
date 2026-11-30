@@ -12,11 +12,16 @@ export function SettingsSessions({ sessions, onRevoke }: SettingsSessionsProps) 
     <ul className={sessionStyles.list}>
       {sessions.map((s) => (
         <li key={s.id} className={sessionStyles.session}>
-          <span>{s.userAgent}</span>
+          <span>
+            {s.userAgent}
+            {s.current ? <span className={sessionStyles.current}>Current</span> : null}
+          </span>
           <span className={sessionStyles.meta}>last used {new Date(s.lastUsedAt).toLocaleString()}</span>
-          <button type="button" onClick={() => onRevoke(s.id)}>
-            Revoke
-          </button>
+          {s.current ? null : (
+            <button type="button" onClick={() => onRevoke(s.id)}>
+              Revoke
+            </button>
+          )}
         </li>
       ))}
     </ul>

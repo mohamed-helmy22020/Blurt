@@ -23,6 +23,19 @@
   overflow-wrap: anywhere;
 }
 
+.current {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 2px 8px;
+  border: 1px solid var(--blurt-ink);
+  border-radius: 999px;
+  font-family: var(--blurt-font-mono);
+  font-size: 0.625rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--blurt-ink);
+}
+
 .meta {
   color: var(--blurt-muted);
   font-family: var(--blurt-font-mono);

@@ -1,5 +1,5 @@
 import type { AuthState, SessionInfo, User } from "@blurt/core";
-import type { AuthTokens, HttpAuthClient, Keychain } from "@blurt/native";
+import { AuthClientError, type AuthTokens, type HttpAuthClient, type Keychain } from "@blurt/native";
 import { UnauthorizedError } from "./api.js";
 
 const SERVICE = "blurt";
@@ -124,7 +124,7 @@ export class WebAuth {
     try {
       return await call();
     } catch (err) {
-      if (!(err instanceof UnauthorizedError)) throw err;
+      if (!(err instanceof UnauthorizedError) && !(err instanceof AuthClientError && err.status === 401)) throw err;
       if (await this.refreshSession()) return call();
       await this.signOutLocal();
       throw new UnauthorizedError();

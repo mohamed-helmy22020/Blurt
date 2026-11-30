@@ -15,6 +15,7 @@ export type SessionView = {
   expiresAt: string;
   revokedAt?: string;
   lastUsedAt: string;
+  current?: boolean;
 };
 
 export type SettingsScreenProps = {

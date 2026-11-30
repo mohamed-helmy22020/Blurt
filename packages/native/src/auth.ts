@@ -1,5 +1,12 @@
 import type { SessionInfo } from "@blurt/core";
 
+export class AuthClientError extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message);
+    this.name = "AuthClientError";
+  }
+}
+
 export interface AuthTokens {
   accessToken: string;
   refreshToken: string;
@@ -58,16 +65,17 @@ export class HttpAuthClient implements AuthClient {
     const res = await fetch(`${this.baseUrl}/api/v1/auth/sessions`, {
       headers: { authorization: `Bearer ${accessToken}` },
     });
-    if (!res.ok) throw new Error("failed to list sessions");
+    if (!res.ok) throw new AuthClientError("failed to list sessions", res.status);
     const data = (await res.json()) as { sessions: SessionInfo[] };
     return data.sessions;
   }
 
   async revokeSession(accessToken: string, id: string): Promise<void> {
-    await fetch(`${this.baseUrl}/api/v1/auth/sessions/${id}`, {
+    const res = await fetch(`${this.baseUrl}/api/v1/auth/sessions/${id}`, {
       method: "DELETE",
       headers: { authorization: `Bearer ${accessToken}` },
     });
+    if (!res.ok) throw new AuthClientError("failed to revoke session", res.status);
   }
 
   async deleteAccount(accessToken: string, password: string): Promise<void> {

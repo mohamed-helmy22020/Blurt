@@ -44,6 +44,23 @@ describe("ui smoke", () => {
     expect(html).toContain("Revoke");
   });
 
+  it("marks the current session and hides its revoke action", () => {
+    const iso = new Date().toISOString();
+    const html = renderToStaticMarkup(
+      React.createElement(SettingsScreen, {
+        sessions: [
+          { id: "current", userAgent: "This device", createdAt: iso, expiresAt: iso, lastUsedAt: iso, current: true },
+          { id: "other", userAgent: "Other device", createdAt: iso, expiresAt: iso, lastUsedAt: iso },
+        ],
+        version: "0.1.0",
+        onRevoke: () => {},
+        onBack: () => {},
+      }),
+    );
+    expect(html).toContain("Current");
+    expect(html.match(/Revoke/g)).toHaveLength(1);
+  });
+
   it("SettingsScreen renders delete account section with password and confirm action", () => {
     const html = renderToStaticMarkup(
       React.createElement(SettingsScreen, {

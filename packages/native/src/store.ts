@@ -1,7 +1,7 @@
 import type { AuthState, BlurtStore, ExportFormat, ListResult, SessionInfo, Thought, User } from "@blurt/core";
 import { formatThoughtsChronologically, searchThoughts as searchThoughtsHelper } from "@blurt/core";
 import { InMemoryKeychain, InMemoryStorageBackend, type Keychain, type OutboxItem, type StorageBackend } from "./storage.js";
-import type { AuthClient, AuthTokens } from "./auth.js";
+import { AuthClientError, type AuthClient, type AuthTokens } from "./auth.js";
 
 export class LocalBlurtStore implements BlurtStore {
   private backend: StorageBackend;
@@ -455,15 +455,32 @@ export class LocalBlurtStore implements BlurtStore {
     return this.currentUser;
   }
 
+  private isSessionAuthError(err: unknown): boolean {
+    return err instanceof AuthClientError && err.status === 401;
+  }
+
+  private mapSessions(sessions: SessionInfo[]): SessionInfo[] {
+    return sessions.map((s) => ({ ...s, lastUsedAt: s.lastUsedAt ?? s.createdAt }));
+  }
+
   async listSessions(): Promise<SessionInfo[]> {
     if (!this.authClient || !this.accessToken) return [];
-    const sessions = await this.authClient.listSessions(this.accessToken);
-    return sessions.map((s) => ({ ...s, lastUsedAt: s.lastUsedAt ?? s.createdAt }));
+    try {
+      return this.mapSessions(await this.authClient.listSessions(this.accessToken));
+    } catch (err) {
+      if (!this.isSessionAuthError(err) || !(await this.refreshSession()) || !this.accessToken) throw err;
+      return this.mapSessions(await this.authClient.listSessions(this.accessToken));
+    }
   }
 
   async revokeSession(id: string): Promise<void> {
     if (!this.authClient || !this.accessToken) return;
-    await this.authClient.revokeSession(this.accessToken, id);
+    try {
+      await this.authClient.revokeSession(this.accessToken, id);
+    } catch (err) {
+      if (!this.isSessionAuthError(err) || !(await this.refreshSession()) || !this.accessToken) throw err;
+      await this.authClient.revokeSession(this.accessToken, id);
+    }
   }
 
   async requestPasswordReset(email: string): Promise<void> {
