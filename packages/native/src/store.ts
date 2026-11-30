@@ -1,7 +1,7 @@
 import type { AuthState, BlurtStore, ExportFormat, ListResult, SessionInfo, Thought, User } from "@blurt/core";
 import { formatThoughtsChronologically } from "@blurt/core";
 import { InMemoryKeychain, InMemoryStorageBackend, type Keychain, type OutboxItem, type StorageBackend } from "./storage.js";
-import type { AuthClient } from "./auth.js";
+import type { AuthClient, AuthTokens } from "./auth.js";
 
 export class LocalBlurtStore implements BlurtStore {
   private backend: StorageBackend;
@@ -14,6 +14,7 @@ export class LocalBlurtStore implements BlurtStore {
   private authClient: AuthClient | undefined;
   private keychain: Keychain;
   private accessToken: string | null = null;
+  private refreshInFlight: Promise<boolean> | null = null;
   private baseUrl: string | undefined;
   private lastSeq = 0;
   private onThoughtsChange: (() => void) | undefined;
@@ -47,21 +48,13 @@ export class LocalBlurtStore implements BlurtStore {
         this.currentUser = JSON.parse(existingUserRaw) as User;
         if (this.baseUrl) {
           try {
-            const res = await fetch(`${this.baseUrl}/api/v1/auth/sessions`, {
-              headers: { authorization: `Bearer ${this.accessToken}` },
-            });
-            if (res.status === 401) {
-              await this.handleUnauthorized();
-              return;
-            }
+            const res = await this.authenticatedFetch(`${this.baseUrl}/api/v1/auth/sessions`);
+            if (res.status === 401) return;
           } catch {
             // offline or network error; keep local auth state
           }
         }
-        this.setAuthState("signed-in");
-        const seq = await this.keychain.getSecret("blurt", "last-seq");
-        this.lastSeq = seq ? Number(seq) : 0;
-        void this.flushOutbox();
+        await this.resumeSession();
         return;
       } catch {
         this.accessToken = null;
@@ -70,51 +63,90 @@ export class LocalBlurtStore implements BlurtStore {
     }
     const refresh = await this.keychain.getSecret("blurt", "refresh-token");
     if (!refresh) return;
-    try {
-      const tokens = await this.authClient.refresh(refresh);
-      // A login/register may have completed while we were refreshing; don't clobber it.
-      if (this.accessToken) return;
-      await this.keychain.setSecret("blurt", "refresh-token", tokens.refreshToken);
-      await this.keychain.setSecret("blurt", "access-token", tokens.accessToken);
-      await this.keychain.setSecret("blurt", "user", JSON.stringify(tokens.user));
-      this.accessToken = tokens.accessToken;
-      this.currentUser = tokens.user;
-      this.setAuthState("signed-in");
-      const seq = await this.keychain.getSecret("blurt", "last-seq");
-      this.lastSeq = seq ? Number(seq) : 0;
-      void this.flushOutbox();
-    } catch {
-      // If a login/register won the race, keep its session.
-      if (this.accessToken) return;
-      // Another window may have rotated the refresh token; retry once with latest.
-      const latest = await this.keychain.getSecret("blurt", "refresh-token");
-      if (latest && latest !== refresh) {
-        try {
-          const tokens = await this.authClient.refresh(latest);
-          if (this.accessToken) return;
-          await this.keychain.setSecret("blurt", "refresh-token", tokens.refreshToken);
-          await this.keychain.setSecret("blurt", "access-token", tokens.accessToken);
-          await this.keychain.setSecret("blurt", "user", JSON.stringify(tokens.user));
-          this.accessToken = tokens.accessToken;
-          this.currentUser = tokens.user;
-          this.setAuthState("signed-in");
-          const seq = await this.keychain.getSecret("blurt", "last-seq");
-          this.lastSeq = seq ? Number(seq) : 0;
-          void this.flushOutbox();
-          return;
-        } catch {
-          if (this.accessToken) return;
-        }
-      }
+    if (!(await this.refreshSession())) {
       // Only clear if the token we tried is still the current one.
       const current = await this.keychain.getSecret("blurt", "refresh-token");
-      if (!current || current === refresh || current === latest) {
-        await this.keychain.setSecret("blurt", "refresh-token", "");
-        await this.keychain.setSecret("blurt", "access-token", "");
-        await this.keychain.setSecret("blurt", "user", "");
-      }
+      if (!current || current === refresh) await this.clearStoredSession();
       this.setAuthState("signed-out");
+      return;
     }
+    await this.resumeSession();
+  }
+
+  private async resumeSession(): Promise<void> {
+    this.setAuthState("signed-in");
+    const seq = await this.keychain.getSecret("blurt", "last-seq");
+    this.lastSeq = seq ? Number(seq) : 0;
+    void this.flushOutbox();
+  }
+
+  private async persistTokens(tokens: AuthTokens, expectedAccess?: string | null): Promise<void> {
+    // A login/register may have completed while refreshing; don't clobber it.
+    if (expectedAccess !== undefined && this.accessToken !== expectedAccess) return;
+    await this.keychain.setSecret("blurt", "refresh-token", tokens.refreshToken);
+    await this.keychain.setSecret("blurt", "access-token", tokens.accessToken);
+    await this.keychain.setSecret("blurt", "user", JSON.stringify(tokens.user));
+    this.accessToken = tokens.accessToken;
+    this.currentUser = tokens.user;
+  }
+
+  private async clearStoredSession(): Promise<void> {
+    await this.keychain.setSecret("blurt", "refresh-token", "");
+    await this.keychain.setSecret("blurt", "access-token", "");
+    await this.keychain.setSecret("blurt", "user", "");
+  }
+
+  /** Refresh tokens rotate on use, so concurrent refreshes must be serialised. */
+  private async refreshSession(): Promise<boolean> {
+    if (this.refreshInFlight) return this.refreshInFlight;
+    this.refreshInFlight = (async () => {
+      if (!this.authClient) return false;
+      const refresh = await this.keychain.getSecret("blurt", "refresh-token");
+      if (!refresh) return false;
+      const accessBefore = this.accessToken;
+      try {
+        await this.persistTokens(await this.authClient.refresh(refresh), accessBefore);
+        return true;
+      } catch {
+        // Another window may have rotated the token; retry once with the latest.
+        const latest = await this.keychain.getSecret("blurt", "refresh-token");
+        if (latest && latest !== refresh) {
+          try {
+            await this.persistTokens(await this.authClient.refresh(latest), accessBefore);
+            return true;
+          } catch {
+            // fall through to sign-out
+          }
+        }
+        return false;
+      }
+    })();
+    try {
+      return await this.refreshInFlight;
+    } finally {
+      this.refreshInFlight = null;
+    }
+  }
+
+  private sendWithToken(url: string, init: RequestInit | undefined, token: string | null): Promise<Response> {
+    const headers = {
+      ...((init?.headers as Record<string, string> | undefined) ?? {}),
+      ...(token ? { authorization: `Bearer ${token}` } : {}),
+    };
+    return fetch(url, { ...init, headers });
+  }
+
+  /** A 401 means the short-lived access token expired: refresh it once and retry. */
+  private async authenticatedFetch(url: string, init?: RequestInit): Promise<Response> {
+    let res = await this.sendWithToken(url, init, this.accessToken);
+    if (res.status !== 401) return res;
+    if (!(await this.refreshSession())) {
+      await this.handleUnauthorized();
+      return res;
+    }
+    res = await this.sendWithToken(url, init, this.accessToken);
+    if (res.status === 401) await this.handleUnauthorized();
+    return res;
   }
 
   private migrate(): void {
@@ -129,9 +161,7 @@ export class LocalBlurtStore implements BlurtStore {
   }
 
   private async handleUnauthorized(): Promise<void> {
-    await this.keychain.setSecret("blurt", "refresh-token", "");
-    await this.keychain.setSecret("blurt", "access-token", "");
-    await this.keychain.setSecret("blurt", "user", "");
+    await this.clearStoredSession();
     await this.clearLocalData();
     this.accessToken = null;
     this.currentUser = null;
@@ -160,11 +190,7 @@ export class LocalBlurtStore implements BlurtStore {
       const tokens = await this.authClient.register(email, password);
       const isDifferentUser = this.currentUser !== null && this.currentUser.id !== tokens.user.id;
       if (isDifferentUser) await this.clearLocalData();
-      await this.keychain.setSecret("blurt", "refresh-token", tokens.refreshToken);
-      await this.keychain.setSecret("blurt", "access-token", tokens.accessToken);
-      await this.keychain.setSecret("blurt", "user", JSON.stringify(tokens.user));
-      this.accessToken = tokens.accessToken;
-      this.currentUser = tokens.user;
+      await this.persistTokens(tokens);
       this.setAuthState("signed-in");
       this.outbox = this.backend.loadOutbox();
       void this.flushOutbox();
@@ -184,11 +210,7 @@ export class LocalBlurtStore implements BlurtStore {
       const tokens = await this.authClient.login(email, password);
       const isDifferentUser = this.currentUser !== null && this.currentUser.id !== tokens.user.id;
       if (isDifferentUser) await this.clearLocalData();
-      await this.keychain.setSecret("blurt", "refresh-token", tokens.refreshToken);
-      await this.keychain.setSecret("blurt", "access-token", tokens.accessToken);
-      await this.keychain.setSecret("blurt", "user", JSON.stringify(tokens.user));
-      this.accessToken = tokens.accessToken;
-      this.currentUser = tokens.user;
+      await this.persistTokens(tokens);
       this.setAuthState("signed-in");
       this.outbox = this.backend.loadOutbox();
       void this.flushOutbox();
@@ -264,19 +286,13 @@ export class LocalBlurtStore implements BlurtStore {
     const online = typeof navigator === "undefined" || navigator.onLine !== false;
     if (this.accessToken && this.baseUrl && online) {
       try {
-        const res = await fetch(`${this.baseUrl}/api/v1/thoughts`, {
+        const res = await this.authenticatedFetch(`${this.baseUrl}/api/v1/thoughts`, {
           method: "POST",
-          headers: {
-            "content-type": "application/json",
-            authorization: `Bearer ${this.accessToken}`,
-          },
+          headers: { "content-type": "application/json" },
           body: JSON.stringify({ id: thought.id, text: thought.text, createdAt: thought.createdAt }),
         });
         if (res.ok) {
           thought.savedLocally = false;
-        } else if (res.status === 401) {
-          await this.handleUnauthorized();
-          this.enqueue(thought);
         } else {
           this.enqueue(thought);
         }
@@ -308,14 +324,10 @@ export class LocalBlurtStore implements BlurtStore {
       }
     }
     if (this.accessToken && this.baseUrl) {
-      const res = await fetch(`${this.baseUrl}/api/v1/thoughts/${id}`, {
+      const res = await this.authenticatedFetch(`${this.baseUrl}/api/v1/thoughts/${id}`, {
         method: "DELETE",
-        headers: { authorization: `Bearer ${this.accessToken}` },
       });
-      if (res.status === 401) {
-        await this.handleUnauthorized();
-        return;
-      }
+      if (res.status === 401) return;
     }
     this.thoughts = this.thoughts.filter((t) => t.id !== id);
     this.backend.deleteThought(id);
@@ -338,9 +350,7 @@ export class LocalBlurtStore implements BlurtStore {
 
   async sync(): Promise<void> {
     if (!this.accessToken || !this.baseUrl) return;
-    const res = await fetch(`${this.baseUrl}/api/v1/sync/changes?since=${this.lastSeq}`, {
-      headers: { authorization: `Bearer ${this.accessToken}` },
-    });
+    const res = await this.authenticatedFetch(`${this.baseUrl}/api/v1/sync/changes?since=${this.lastSeq}`);
     if (res.status === 410) {
       this.thoughts = [];
       for (const t of this.backend.loadThoughts()) this.backend.deleteThought(t.id);
@@ -358,9 +368,7 @@ export class LocalBlurtStore implements BlurtStore {
     if (change.type === "thought.created") {
       if (!this.thoughts.find((t) => t.id === change.thoughtId)) {
         try {
-          const res = await fetch(`${this.baseUrl}/api/v1/thoughts/${change.thoughtId}`, {
-            headers: { authorization: `Bearer ${this.accessToken}` },
-          });
+          const res = await this.authenticatedFetch(`${this.baseUrl}/api/v1/thoughts/${change.thoughtId}`);
           if (res.ok) {
             const thought = (await res.json()) as Thought;
             this.thoughts.unshift(thought);
@@ -384,14 +392,10 @@ export class LocalBlurtStore implements BlurtStore {
     const controller = new AbortController();
     void (async () => {
       try {
-        const res = await fetch(`${this.baseUrl}/api/v1/sync/events`, {
-          headers: { authorization: `Bearer ${this.accessToken}` },
+        const res = await this.authenticatedFetch(`${this.baseUrl}/api/v1/sync/events`, {
           signal: controller.signal,
         });
-        if (res.status === 401) {
-          await this.handleUnauthorized();
-          return;
-        }
+        if (res.status === 401) return;
         if (!res.body) return;
         const reader = res.body.getReader();
         const decoder = new TextDecoder();
@@ -515,12 +519,9 @@ export class LocalBlurtStore implements BlurtStore {
     let uploaded = false;
     for (const item of this.outbox) {
       try {
-        const res = await fetch(`${this.baseUrl}/api/v1/thoughts`, {
+        const res = await this.authenticatedFetch(`${this.baseUrl}/api/v1/thoughts`, {
           method: "POST",
-          headers: {
-            "content-type": "application/json",
-            authorization: `Bearer ${this.accessToken}`,
-          },
+          headers: { "content-type": "application/json" },
           body: JSON.stringify({
             id: item.thought.id,
             text: item.thought.text,
@@ -537,7 +538,6 @@ export class LocalBlurtStore implements BlurtStore {
           this.backend.deleteThought(item.thought.id);
           uploaded = true;
         } else if (res.status === 401) {
-          await this.handleUnauthorized();
           this.outbox = [];
           this.backend.saveOutbox(this.outbox);
           if (uploaded) this.onThoughtsChange?.();
@@ -563,13 +563,8 @@ export class LocalBlurtStore implements BlurtStore {
       const url = new URL(`${this.baseUrl}/api/v1/thoughts`);
       url.searchParams.set("limit", "50");
       if (cursor) url.searchParams.set("cursor", cursor);
-      const res = await fetch(url.toString(), {
-        headers: { authorization: `Bearer ${this.accessToken}` },
-      });
-      if (res.status === 401) {
-        await this.handleUnauthorized();
-        return;
-      }
+      const res = await this.authenticatedFetch(url.toString());
+      if (res.status === 401) return;
       if (!res.ok) throw new Error(`snapshot failed (${res.status})`);
       const data = (await res.json()) as { items: Thought[]; nextCursor?: string; seq?: number };
       collected.push(...data.items);
