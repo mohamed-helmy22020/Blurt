@@ -106,7 +106,7 @@ export function App() {
 
   return (
     <ThoughtsView
-      thoughts={search.searchResults ?? bootstrap.thoughts}
+      thoughts={(search.searchResults ?? bootstrap.thoughts).filter((t) => !pendingDeletes.has(t.id))}
       pendingDeletes={pendingDeletes}
       status={{
         online: bootstrap.online,

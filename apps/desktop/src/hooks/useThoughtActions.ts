@@ -39,7 +39,8 @@ export function useThoughtActions(
     setThoughts((prev) => prev.filter((t) => t.id !== id));
     setPendingDeletes((prev) => new Map(prev).set(id, target));
     window.setTimeout(() => {
-      void store.deleteThought(id).then(() => {
+      // Refresh after the store delete so search snapshots drop the thought too.
+      void store.deleteThought(id).then(refresh).catch(() => {}).finally(() => {
         setPendingDeletes((prev) => {
           const next = new Map(prev);
           next.delete(id);
@@ -47,7 +48,7 @@ export function useThoughtActions(
         });
       });
     }, UNDO_WINDOW_MS);
-  }, [thoughts, setThoughts, setPendingDeletes]);
+  }, [thoughts, setThoughts, setPendingDeletes, refresh]);
 
   const handleUndo = useCallback((id: string) => {
     const target = pendingDeletes.get(id);

@@ -157,7 +157,11 @@ export function App() {
         </div>
       ) : null}
       {(() => {
-        const list = search.searchResults ?? bootstrap.thoughts;
+        // A thought waiting for the undo window is gone from the main list but
+        // may still be in the store's search snapshot until the delete completes.
+        const list = (search.searchResults ?? bootstrap.thoughts).filter(
+          (t) => !pendingDeletes.has(t.id),
+        );
         if (list.length === 0 && pendingDeletes.size === 0) return <EmptyState />;
         return (
           <Stream
