@@ -1,7 +1,7 @@
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, it, expect } from "vitest";
-import { CaptureBox, EmptyState, PasswordResetConfirmScreen, PasswordResetRequestScreen, SettingsScreen, Stream } from "../src/index.js";
+import { CaptureBox, EmptyState, PasswordResetConfirmScreen, PasswordResetRequestScreen, SettingsScreen, Stream, UndoToasts } from "../src/index.js";
 
 describe("ui smoke", () => {
   it("CaptureBox renders textarea and Save button", () => {
@@ -172,5 +172,22 @@ describe("ui smoke", () => {
     );
     expect(html.match(/Copied to clipboard/g)).toHaveLength(1);
     expect(html).toContain('role="status"');
+  });
+
+  it("UndoToasts shows each deleted thought with an undo action", () => {
+    const iso = new Date().toISOString();
+    const html = renderToStaticMarkup(
+      React.createElement(UndoToasts, {
+        thoughts: [
+          { id: "1", text: "first deleted thought", createdAt: iso },
+          { id: "2", text: "second deleted thought", createdAt: iso },
+        ],
+        onUndo: () => {},
+      }),
+    );
+    expect(html).toContain("first deleted thought");
+    expect(html).toContain("second deleted thought");
+    expect(html.match(/>Undo</g)).toHaveLength(2);
+    expect(html).toContain("Thought deleted");
   });
 });

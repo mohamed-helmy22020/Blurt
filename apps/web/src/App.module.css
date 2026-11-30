@@ -46,14 +46,6 @@
   color: var(--blurt-muted);
 }
 
-.undoBar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 16px;
-}
-
-.undoButton,
 .loadMoreButton {
   font-family: var(--blurt-font-mono);
   font-size: 0.75rem;
@@ -67,7 +59,6 @@
   transition: background-color 140ms ease;
 }
 
-.undoButton:hover,
 .loadMoreButton:hover:not(:disabled) {
   background: var(--blurt-hover-wash);
 }

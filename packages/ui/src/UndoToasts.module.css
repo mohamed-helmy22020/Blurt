@@ -1,0 +1,82 @@
+.stack {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 1000;
+  display: grid;
+  gap: 10px;
+  width: min(360px, calc(100vw - 32px));
+}
+
+.toast {
+  padding: 12px 14px;
+  background: var(--blurt-slip);
+  border: var(--blurt-border) solid var(--blurt-ink);
+  border-radius: var(--blurt-radius-sm);
+  box-shadow: var(--blurt-shadow);
+  animation: toast-in 160ms ease-out;
+}
+
+.label {
+  display: block;
+  font-family: var(--blurt-font-mono);
+  font-size: 0.625rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--blurt-muted);
+}
+
+.text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  margin: 6px 0 10px;
+  font-family: var(--blurt-font-thought);
+  font-size: 0.875rem;
+  line-height: 1.45;
+  color: var(--blurt-ink);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.undo {
+  font-family: var(--blurt-font-mono);
+  font-size: 0.75rem;
+  font-weight: normal;
+  color: var(--blurt-ink);
+  background: transparent;
+  border: var(--blurt-border) solid var(--blurt-ink);
+  border-radius: 999px;
+  padding: 5px 12px;
+  cursor: pointer;
+  transition: background-color 140ms ease;
+}
+
+.undo:hover {
+  background: var(--blurt-hover-wash);
+}
+
+.undo:focus-visible {
+  outline: 2px solid var(--blurt-ink);
+  outline-offset: 2px;
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 640px) {
+  .stack {
+    right: 16px;
+    bottom: 16px;
+    width: calc(100vw - 32px);
+  }
+}

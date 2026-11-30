@@ -12,6 +12,8 @@ export {
 export type { ThemePreference } from "./theme-controller.js";
 export { CaptureBox } from "./CaptureBox.js";
 export { Stream } from "./Stream.js";
+export { UndoToasts } from "./UndoToasts.js";
+export type { UndoToastsProps } from "./UndoToasts.js";
 export { EmptyState } from "./EmptyState.js";
 export { AuthForm } from "./AuthForm.js";
 export type { AuthFormProps } from "./AuthForm.js";

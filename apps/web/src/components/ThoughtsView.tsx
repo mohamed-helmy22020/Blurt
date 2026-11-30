@@ -1,7 +1,7 @@
 import React from "react";
 import type { RefObject } from "react";
 import type { Thought } from "@blurt/core";
-import { CaptureBox, EmptyState, Stream } from "@blurt/ui";
+import { CaptureBox, EmptyState, Stream, UndoToasts } from "@blurt/ui";
 import { AppHeader } from "./AppHeader.js";
 import styles from "../App.module.css";
 
@@ -62,15 +62,7 @@ export function ThoughtsView({ thoughts, pendingDeletes, status, search, actions
         value={search.query}
         onChange={(e) => search.onQueryChange(e.target.value)}
       />
-      {pendingDeletes.size > 0 ? (
-        <div className={styles.undoBar}>
-          {Array.from(pendingDeletes.keys()).map((id) => (
-            <button key={id} type="button" className={styles.undoButton} onClick={() => actions.onUndo(id)}>
-              Undo delete
-            </button>
-          ))}
-        </div>
-      ) : null}
+      <UndoToasts thoughts={Array.from(pendingDeletes.values())} onUndo={actions.onUndo} />
       {thoughts.length === 0 && pendingDeletes.size === 0 ? <EmptyState /> : null}
       <Stream
         thoughts={thoughts}

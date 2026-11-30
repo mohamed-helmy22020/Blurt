@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { CaptureBox, EmptyState, SettingsScreen, Stream } from "@blurt/ui";
+import { CaptureBox, EmptyState, SettingsScreen, Stream, UndoToasts } from "@blurt/ui";
 import type { Thought } from "@blurt/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { invoke } from "@tauri-apps/api/core";
@@ -147,15 +147,7 @@ export function App() {
       {bootstrap.snapshotProgress !== null ? (
         <p className={styles.status}>Downloading snapshot… {bootstrap.snapshotProgress} thoughts</p>
       ) : null}
-      {pendingDeletes.size > 0 ? (
-        <div className={styles.undoBar}>
-          {Array.from(pendingDeletes.keys()).map((id) => (
-            <button key={id} type="button" className={styles.undoButton} onClick={() => thoughts.handleUndo(id)}>
-              Undo delete
-            </button>
-          ))}
-        </div>
-      ) : null}
+      <UndoToasts thoughts={Array.from(pendingDeletes.values())} onUndo={thoughts.handleUndo} />
       {(() => {
         // A thought waiting for the undo window is gone from the main list but
         // may still be in the store's search snapshot until the delete completes.
